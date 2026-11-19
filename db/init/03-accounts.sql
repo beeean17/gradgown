@@ -2,9 +2,10 @@
 -- Design and the privilege table: docs/decisions/db-privileges.md
 --
 -- One account per grade of the original service. The student server connects
--- as gradgown_student; the admin server reads as gradgown_admin and writes as
--- gradgown_master. No account can change the structure of a table: the tables
--- are created by root while the container initialises.
+-- as gradgown_student; the admin server connects as gradgown_admin when an
+-- admin is signed in and as gradgown_master when a master is. No account can
+-- change the structure of a table: the tables are created by root while the
+-- container initialises.
 --
 -- The passwords are for local development and tests only. This project is not
 -- deployed (docs/decisions/local-only.md).
