@@ -1,6 +1,7 @@
 # 보고서 개요
 
 - 상태: 초안 (2026-11-19). 언어, 분량 계획, 자세히 쓸 서비스는 확정이다. 섹션별 내용과 쪽 배분은 확인받지 않은 제안이다
+- 그림과 표: [figures.md](./figures.md), [tables.md](./tables.md) (2026-11-20, 영어)
 - 관련: [보고서 요구사항](../requirements/report-requirements.md), [과제 요구사항](../requirements/course-requirements.md), [evaluation.md](../decisions/evaluation.md), [scope.md](../decisions/scope.md)
 
 보고서를 쓰기 전에 무엇을 어디에 얼마나 쓸지 정하는 문서다. 보고서 본문은 여기 없다.
@@ -100,7 +101,7 @@ St:talk은 3.3에서 두 줄로 덧붙인다: 두 차시의 선택 규칙이 `CH
 | 절 | 쪽 | 내용 | 표 |
 |---|---|---|---|
 | 4.1 Do the constraints and grants hold? (RPT-50) | 0.4 | 실제 MySQL에서 돌린 테스트. 규칙마다 거부되는 경우와 허용되는 경우. 동시 요청 8개 가운데 하나만 성공. 테스트를 쓰지 않은 쪽의 검증에서 나온 결함이 모두 서버 코드의 입력 경계에 있었고 스키마가 지키는 규칙에는 없었다는 점 | 표 4: 층별 테스트 수와 대표 결과 |
-| 4.2 Where is the filtering done? (RPT-51~53) | 0.6 | 방법(같은 데이터, 에뮬레이터, 구조만 비교). 한 사람 찾기, 집계, 감사 로그. 왜 그렇게 나왔는지. 인덱스 둘을 더한 경위와 커서 조건을 고친 일 | 표 5: 조회 구조 비교(요약 표에서 다섯 줄). 표 6: 인덱스별 읽은 행 수 |
+| 4.2 Where is the filtering done? (RPT-51~53) | 0.6 | 방법(같은 데이터, 에뮬레이터, 구조만 비교). 한 사람 찾기, 집계, 감사 로그. 왜 그렇게 나왔는지. 인덱스 둘을 더한 경위와 커서 조건을 고친 일 | 표 5: 조회 구조 비교(요약 표에서 일곱 줄. 본문에서 더 줄인다). 표 6: 인덱스별 읽은 행 수 |
 | 4.3 Front end | 0.15 | 번들 크기. 첫 화면이 기다리던 사슬이 없어진 것 | 본문 한 문단, 표는 부록 |
 | 4.4 Limitations (RPT-47, 54) | 0.25 | 실시간 구독이 없어짐(30초마다 다시 읽음). 사용자 간 경계는 서버 코드의 책임. 인증과 배포를 생략. 측정의 한계(에뮬레이터, 추정한 규모, 고른 시나리오) | — |
 
@@ -119,7 +120,7 @@ St:talk은 3.3에서 두 줄로 덧붙인다: 두 차시의 선택 규칙이 `CH
 
 | 부록 | 내용 | 있는 곳 |
 |---|---|---|
-| A | 전체 ER 다이어그램과 테이블 11개의 스키마 | 그려야 한다. DDL은 `db/init/01-schema.sql` |
+| A | 전체 ER 다이어그램과 테이블 11개의 스키마 | 그림 A1의 원본이 [figures.md](./figures.md)에 있다. DDL은 `db/init/01-schema.sql` |
 | B | 계정별 권한 표 전체와 `GRANT` | [db-privileges.md](../decisions/db-privileges.md), `db/init/03-accounts.sql` |
 | C | 측정 결과 전체와 실행 계획 | `eval/results/` |
 | D | 화면: 학생 웹의 신청 흐름, 관리자 앱의 검색과 집계 | 로컬의 `artifacts/browser-check/` |
@@ -144,17 +145,19 @@ P4는 DB의 문제가 아니라서 짧게 다룬다([evaluation.md](../decisions
 
 | 번호 | 내용 | 상태 |
 |---|---|---|
-| 그림 1 | 전체 구조: 학생 웹 → 학생용 서버 → 학생 계정, 관리자 앱 → 관리자용 서버 → 조회·마스터 계정, 모두 MySQL 하나로 | **그려야 한다** (RPT-40) |
-| 그림 2 | ER 다이어그램 | **그려야 한다** (RPT-42) |
-| 표 1 | Firestore → 테이블 매핑 | [data-model.md](../decisions/data-model.md)에 있다. 줄여야 한다 |
-| 표 2 | 규칙 → 제약 → 오류 번호 | [data-model.md](../decisions/data-model.md)와 [dynamic.md](../testing/dynamic.md)에 나뉘어 있다. 합쳐야 한다 |
-| 표 3 | 계정별 권한 | [db-privileges.md](../decisions/db-privileges.md)에 있다 |
-| 표 4 | 층별 테스트 수와 대표 결과 | [dynamic.md](../testing/dynamic.md)에 있다. 표로 뽑아야 한다 |
-| 표 5 | 조회 구조 비교 | [evaluation.md](../decisions/evaluation.md)에 있다 |
-| 표 6 | 인덱스별 읽은 행 수 | [evaluation.md](../decisions/evaluation.md)에 있다 |
+| 그림 1 | 전체 구조: 학생 웹 → 학생용 서버 → 학생 계정, 관리자 앱 → 관리자용 서버 → 조회·마스터 계정, 모두 MySQL 하나로 | 원본(Mermaid)이 [figures.md](./figures.md)에 있다. **이미지로 뽑아 눈으로 확인하지 않았다** (RPT-40) |
+| 그림 2 | ER 다이어그램. 본문에는 학위복 쪽 다섯 테이블, 부록(그림 A1)에 전체 | 원본(Mermaid)이 [figures.md](./figures.md)에 있다. **이미지로 뽑아 눈으로 확인하지 않았다** (RPT-42) |
+| 표 1 | Firestore → 테이블 매핑 | [tables.md](./tables.md)에 있다 |
+| 표 2 | 규칙 → 제약 → 오류 번호. 서버 코드에 남은 규칙과 그 이유 | [tables.md](./tables.md)에 있다 |
+| 표 3 | 계정별 권한 | [tables.md](./tables.md)에 있다 |
+| 표 4 | 층별 테스트 수와 대표 결과 | [tables.md](./tables.md)에 있다 |
+| 표 5 | 조회 구조 비교 | [tables.md](./tables.md)에 있다 |
+| 표 6 | 인덱스별 읽은 행 수 | [tables.md](./tables.md)에 있다 |
 | 코드 1 | `gown_reservations` DDL 발췌 (생성 컬럼, UNIQUE, 복합 FK) | `db/init/01-schema.sql` |
 | 코드 2 | 학생 계정의 `GRANT` 발췌와 뷰 | `db/init/02-views.sql`, `03-accounts.sql` |
 | 코드 3 | 예약 `INSERT`와 `version`을 넣은 `UPDATE` | `student-server`의 `ReservationRepository` |
+
+표 여섯은 6쪽에 그대로 넣기에는 길다. 본문을 쓰면서 줄을 고르고, 남는 줄은 부록으로 보낸다. 표의 수치는 2026-11-19의 것이라, 테스트 수나 측정이 바뀌면 표도 고쳐야 한다.
 
 코드는 SQL만 싣는다. Java는 "1062를 받아 `already-exists`로 바꾼다"처럼 글로 설명한다.
 
@@ -162,7 +165,7 @@ P4는 DB의 문제가 아니라서 짧게 다룬다([evaluation.md](../decisions
 
 | 할 일 | 해결되는 항목 | 비고 |
 |---|---|---|
-| 그림 1, 그림 2 그리기 | RPT-40, 42 | ER은 DDL에서 뽑으면 된다 |
+| 그림 1, 그림 2, 그림 A1을 이미지로 뽑기 | RPT-40, 42 | 원본은 있다. [`render-figures.py`](./render-figures.py)를 띄우고 브라우저로 한 번 열면 `figures/`에 SVG와 PNG가 생긴다. 뽑은 뒤 글자가 겹치거나 6쪽 폭에서 읽히지 않으면 원본을 고친다 |
 | 참고 문헌 찾기 | RPT-22 | 후보: Firestore 문서(데이터 모델, 읽은 문서 수로 과금, Security Rules), MySQL 8.4 Reference Manual(생성 컬럼, `CHECK`, 외래 키, 권한), 문서 저장소와 관계형의 차이를 다룬 책이나 글. **아직 하나도 확인하지 않았다** |
 | 주제의 일반적인 중요성 한 문단 | RPT-20 | |
 | 현재 Firebase 구조를 2절 분량으로 정리 | RPT-30 | |
@@ -172,7 +175,7 @@ P4는 DB의 문제가 아니라서 짧게 다룬다([evaluation.md](../decisions
 
 ## 쓰는 순서 (제안)
 
-1. 그림 둘과 표 2, 표 4를 만든다. 본문의 뼈대가 된다.
+1. 그림 둘과 표 2, 표 4를 만든다. 본문의 뼈대가 된다. (2026-11-20: 표 여섯과 그림의 원본을 만들었다. 그림을 이미지로 뽑는 일이 남았다)
 2. 3절과 4절을 쓴다. 재료가 다 있고 분량의 3분의 2다.
 3. 2절을 쓴다. 3절이 받을 문제 넷을 정의한다.
 4. 1절과 Abstract를 쓴다. 나머지가 정해져야 쓸 수 있다.

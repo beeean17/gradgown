@@ -19,7 +19,7 @@
 
 ## 1·2층의 구현 (2026-11-16)
 
-**JUnit과 Testcontainers로 쓴다(확정).** 코드는 `db/src/test/java/gradgown/db/`에 있다. 2026-11-18에 로컬에서 167개가 모두 통과했다(스키마 42, 권한 124, 구성 1. MySQL 8.4.13). CI에서는 아직 돌리지 않았다. 워크플로가 없다.
+**JUnit과 Testcontainers로 쓴다(확정).** 코드는 `db/src/test/java/gradgown/db/`에 있다. 2026-11-18에 로컬에서 167개가 모두 통과했다(스키마 42, 권한 124, 구성 1. MySQL 8.4.13). CI에서도 돈다([ci.md](../decisions/ci.md)). 2026-11-19에 GitHub에서 통과했다.
 
 | 파일 | 내용 |
 |---|---|
