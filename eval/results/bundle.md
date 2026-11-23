@@ -34,5 +34,6 @@
 읽을 때 조심할 점:
 
 - 두 열은 같은 조건이 아니다. 요청 수 45와 38을 나란히 놓고 "7개 줄었다"고 말할 수는 없다. 원본의 45는 글꼴을 자체 호스팅으로 바꾸기 전에 잰 값이고, 그 뒤로는 다시 재지 않았다.
-- **이전으로 없어진 것은 reCAPTCHA Enterprise(App Check)와 Firestore Listen 채널이다.** Firebase Auth의 iframe과 gapi(135 KB), Google Fonts로 가던 연결은 grad42가 가져온 버전 이전에 스스로 없앴다(기록의 N3, N5). 이전의 효과로 셀 수 없다.
+- **2026-11-23 정정: 이 줄과 다음 줄은 틀렸다.** 가져온 버전(`9b4a26a`)의 방문자는 이미 reCAPTCHA를 받지 않는다(`web/src/shared/firebase/runtime.ts`의 주석 "guests never load it", grad42 `a892d21`). 위 표의 "원본" 열은 그 이전 단계의 기록이다. 이전이 첫 화면에서 없앤 것은 Firebase SDK와 Firestore Listen 채널이고, App Check는 로그인한 세션에서만 없어졌다. 경위는 [evaluation.md](../../docs/decisions/evaluation.md)의 "이 측정을 검증한 일"에 있다.
+- (처음 쓴 것) **이전으로 없어진 것은 reCAPTCHA Enterprise(App Check)와 Firestore Listen 채널이다.** Firebase Auth의 iframe과 gapi(135 KB), Google Fonts로 가던 연결은 grad42가 가져온 버전 이전에 스스로 없앴다(기록의 N3, N5). 이전의 효과로 셀 수 없다.
 - 말할 수 있는 것은 환경과 무관한 구조다. 첫 화면이 기다리던 사슬(JS 실행 → reCAPTCHA → App Check 토큰 → Firestore 응답)이 없어지고, 같은 출처로 가는 REST 요청 넷으로 바뀌었다.
