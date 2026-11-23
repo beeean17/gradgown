@@ -17,7 +17,7 @@
 | 조판 | Markdown(`report.md`) → markdown-it → HTML → 헤드리스 Chrome으로 PDF. 수식은 KaTeX(`$…$`) | 이 컴퓨터에 pandoc과 TeX가 없다. Markdown 파일은 GitHub나 다른 Markdown 도구에서도 그대로 읽힌다 |
 | 쪽 양식 | A4, 한 단, 본문 9.8pt, 표 8pt, 코드 7.3pt, 여백 15~16mm. `report.css` | 양식이 지정돼 있는지 모른다. 지정돼 있으면 `report.css`만 고친다. 10pt로 시작했다가 검토 뒤에 코드 3과 단서 문장들을 넣으면서 9.8pt로 줄였다 |
 | 문제의 수 | 셋(P1~P3). 첫 화면 로딩(P4)은 문제로 세우지 않는다 | 검토에서 그 사슬은 grad42가 이미 스스로 끊은 것으로 드러났다([evaluation.md](../decisions/evaluation.md) "이 측정을 검증한 일"). 4.3절은 번들 크기만 적고 로딩 시간의 개선은 주장하지 않는다 |
-| 코드 3 | SQL만이 아니라 Java를 싣는다: 저장소의 `INSERT`와, 1062를 받아 `already-exists`로 바꾸는 서비스 코드 | 검토가 "DB와 상호작용하는 실제 코드"(RPT-45)가 SQL뿐이라고 지적했다. 이 개요의 "코드는 SQL만 싣는다"를 뒤집은 것이다 |
+| 코드 3과 4 | 코드 4는 `mysql` 클라이언트의 실제 출력 둘(1062, 1142)이다(2026-11-24). 코드 3은 SQL만이 아니라 Java를 싣는다: 저장소의 `INSERT`와, 1062를 받아 `already-exists`로 바꾸는 서비스 코드 | 검토가 "DB와 상호작용하는 실제 코드"(RPT-45)가 SQL뿐이라고 지적했다. 이 개요의 "코드는 SQL만 싣는다"를 뒤집은 것이다 |
 | AI 사용 표기 | 참고 문헌 아래에 한 문장으로 적는다: AI 코딩 에이전트로 만들었고, 4.1절의 검증도 그 에이전트의 다른 인스턴스가 했다 | 저장소에 `AGENTS.md`가 있어서 링크를 따라오면 보인다. 4.1절만 AI를 언급하면 반쯤 밝힌 것이 된다. 문구는 사용자가 과목 규정에 맞게 고친다 |
 | 본문의 표 | 넷. 매핑 표와 권한 표는 부록으로 보냈다 | 이 개요가 넘치면 먼저 보내기로 한 둘이다 |
 | 초안의 위치 | 저장소의 `docs/report/`에 둔다. 커밋은 로컬에만 있고 push하지 않았다 | push하면 공개 저장소에 보고서가 올라간다. 제출 전에 공개할지는 사용자가 push할 때 정한다 |
@@ -48,6 +48,28 @@ pdfinfo report.pdf       # 쪽수. 본문은 6쪽에서 끝나야 한다
 - **본문은 6쪽에 여유 없이 맞춰져 있다.** 한 문장을 더하면 참고 문헌이 7쪽으로 넘어간다. 고친 뒤에는 다시 빌드해서 부록이 7쪽에서 시작하는지 본다.
 - 부록 D의 화면 셋은 로컬의 `artifacts/browser-check/`에서 `figures/screen-*.png`로 복사한 것이다. 시드 데이터의 지어낸 이름만 나온다.
 
+### 코드 4의 출처 (2026-11-24)
+
+4.1절의 Listing 4는 실제로 실행한 출력이다. `db/init`으로 초기화한 `mysql:8.4`(8.4.13) 컨테이너를 따로 띄우고, 그 안의 `mysql` 클라이언트에 계정별로 문장을 하나씩 넘겼다(`mysql -u<계정> -p… gradgown -e "<문장>"`). 컨테이너는 끝나고 지웠다. 보고서에 실은 것은 첫째와 마지막이고, 보고서의 `INSERT`는 컬럼 목록을 `/* ... */`로 줄였다. `mysql>`은 읽기 쉽게 붙인 것이고 실제로는 `-e`로 넘겼다(그래서 오류에 "at line 1"이 붙는다).
+
+```text
+[gradgown_master] INSERT INTO gown_reservations (user_id, period_id, rent_slot_id, return_slot_id, name, student_id, department, phone, size, created_by) VALUES (1, '2027-02', 6, 14, 'Test', '99990001', 'Test', '010-0000-0001', 'm', 1);
+ERROR 1062 (23000) at line 1: Duplicate entry '1-2027-02-1' for key 'gown_reservations.uq_gown_reservations_active'
+[gradgown_master] INSERT INTO gown_reservations (...) VALUES (4, '2027-02', 1, 14, ...);   -- 슬롯 1은 2026-08 회차의 것
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`gradgown`.`gown_reservations`, CONSTRAINT `fk_gown_reservations_rent_slot` FOREIGN KEY (`rent_slot_id`, `period_id`) REFERENCES `gown_slots` (`id`, `period_id`))
+[gradgown_student] DELETE FROM gown_reservations WHERE id = 2;
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'gradgown_student'@'127.0.0.1' for table 'gown_reservations'
+[gradgown_student] UPDATE gown_reservations SET user_id = 2 WHERE id = 2;
+ERROR 1143 (42000) at line 1: UPDATE command denied to user 'gradgown_student'@'127.0.0.1' for column 'user_id' in table 'gown_reservations'
+[gradgown_student] SELECT COUNT(*) FROM announcements;
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'gradgown_student'@'127.0.0.1' for table 'announcements'
+[gradgown_student] SELECT COUNT(*) AS visible FROM visible_announcements;   -- 2 (마스터로 세면 전체 3, 노출 2)
+[gradgown_admin] UPDATE gown_periods SET is_open = FALSE WHERE id = '2027-02';
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'gradgown_admin'@'127.0.0.1' for table 'gown_periods'
+```
+
+거부된 뒤에 `gown_reservations`의 다섯 행은 그대로였다. 같은 날 `./gradlew test`도 다시 돌렸고 257개가 모두 통과했다(admin-server 23, core 19, db 167, student-server 48).
+
 ### 제출 전에 사람이 해야 하는 것
 
 | 할 일 | 비고 |
@@ -56,7 +78,6 @@ pdfinfo report.pdf       # 쪽수. 본문은 6쪽에서 끝나야 한다
 | 강의 공지 확인 | 제출 기한, 형식, 부록 허용 여부, 양식. 부록이 안 되면 `report.md`의 `<div class="page"></div>` 아래를 지운다 |
 | AI 사용 표기 확인 | 참고 문헌 아래의 문장("built with an AI coding agent (Claude Code) under the author's direction")과 4.1절의 "AI agents". 과목의 AI 사용 규정에 맞게 고치거나 자세히 쓴다 |
 | grad42와의 관계 밝히기 | 보고서는 grad42의 소스, 성능 기록, 두 웹을 쓴다. 저자가 grad42를 운영하거나 만든 사람인지, 두 웹을 누가 썼는지는 내가 알 수 없어서 적지 않았다. 2절 "Motivation"에 한 구절로 넣으면 된다(본문은 한 줄도 여유가 없으니 다른 곳에서 그만큼 줄인다) |
-| 실제 실행 출력 | 검토가 요구한 "쿼리를 실행한 결과"(RPT-50)는 표와 부록의 화면으로만 있다. `ERROR 1062`, `ERROR 1142` 같은 클라이언트 출력을 싣고 싶으면 Docker를 켜고 실제로 실행해서 얻는다. 2026-11-23에는 Docker가 꺼져 있어서 얻지 못했고, 지어내지 않았다 |
 | St:talk의 운영 여부 | 보고서는 "2026-11-11 기준으로 배포되지 않았다"고 적는다. 그 뒤에 배포했으면 2절의 문장을 고친다 |
 | 실제 건수 | 측정의 "실제 규모"는 여전히 추정이고, 보고서도 그렇게 적었다 |
 
@@ -71,7 +92,7 @@ pdfinfo report.pdf       # 쪽수. 본문은 6쪽에서 끝나야 한다
 
 고치지 못했거나 일부러 두지 않은 것:
 
-- **실제 실행 출력**(RPT-50). Docker가 꺼져 있었다. 위 "제출 전에 사람이 해야 하는 것"에 있다.
+- (2026-11-24에 채웠다) **실제 실행 출력**(RPT-50). 처음에는 Docker가 꺼져 있어서 넣지 못했다. 아래 "코드 4의 출처"를 본다.
 - **그림의 글자 크기.** 그림 1과 2의 글자가 인쇄하면 6pt쯤이다(본문 9.8pt, 표 8pt). 그림을 키우면 6쪽에 들어가지 않는다. Mermaid는 글자만 키울 수 없다([figures.md](./figures.md)).
 - **이런 이전을 다룬 연구 논문의 인용**(RPT-22). 찾아서 확인하지 않은 문헌을 넣지 않았다. 본문은 "이 규모의 Firestore→MySQL 이전을 다룬 연구는 찾지 못했다"고 적는다. 실제로 체계적으로 검색한 것은 아니므로, 논문 하나를 찾아 인용하면 이 문장을 바꿀 수 있다.
 - **부록 화면의 글자.** 한국어 화면이고 인쇄하면 4pt쯤이다. 무엇을 보이는 화면인지는 캡션이 말한다.

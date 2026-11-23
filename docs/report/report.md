@@ -6,7 +6,7 @@ Database term project report · (author name, student ID)
 
 ## 1. Introduction
 
-**Why it matters.** A small service often starts on a backend-as-a-service. There is no server to run: the browser reads a hosted document store directly and sign-in is included. Cloud Firestore is such a store. Data lives in documents grouped into collections [1], a query is billed by the documents read to answer it [2], and access rules allow or refuse a query as a whole instead of filtering its result [3]. That is enough for a first version. As the service grows it acquires rules that span documents, roles with different rights, and questions that operators ask of the whole data set. A document store leaves the structure of the data and the rules across documents to the application [4, 5], so application code gradually becomes the place where the database's work is done. This project rebuilds one such service on a relational database.
+**Why it matters.** A small service often starts on a backend-as-a-service. There is no server to run: the browser reads a hosted document store directly and sign-in is included. Cloud Firestore is such a store. Data lives in documents grouped into collections [1], a query is billed by the documents read to answer it [2], and access rules allow or refuse a query as a whole instead of filtering its result [3]. As the service grows it acquires rules that span documents, roles with different rights, and questions that operators ask of the whole data set. A document store leaves the structure of the data and the rules across documents to the application [4, 5], so application code gradually becomes the place where the database's work is done. This project rebuilds one such service on a relational database.
 
 **Problem.** In grad42 this has three visible effects. (P1) The admin application searches and counts in the browser, so it cannot find anything outside the page it has downloaded. (P2) Rules such as "one active reservation per student" exist only in function code. (P3) What each role may write is a table in function code, and a hidden announcement is still sent to every browser.
 
@@ -146,23 +146,32 @@ The code is at `github.com/beeean17/gradgown`. `docker compose up -d --wait` sta
 
 ### 4.1 Do the constraints and privileges hold? (P2, P3)
 
-Table 2 counts the tests. Every test that touches the database uses a real MySQL 8.4 container initialised from `db/init`, never a substitute. The schema tests insert, as the master account, rows that a rule forbids and rows that it allows. The privilege tests connect as each account and try statements on both sides of its privileges; for the admin account that is every kind of statement on every table.
+Table 2 counts the tests. Every test that touches the database uses a real MySQL 8.4 container initialised from `db/init`, never a substitute. The schema tests insert rows that a rule forbids and rows that it allows; the privilege tests connect as each account and try statements on both sides of its privileges. Listing 4 shows two of MySQL's answers.
 
 **Table 2.** The 257 tests, all passing, by what they exercise.
 
 | Layer | Tests | A representative result |
 |---|---|---|
 | Schema constraints | 42 | A second active reservation is rejected (1062); after a cancellation a new one is accepted |
-| Account privileges | 124 | A student's `DELETE` (1142), an `UPDATE` of `user_id` (1143) and any write by an admin are denied; the view never returns a hidden announcement |
+| Account privileges | 124 | A student's `DELETE` (1142) and `UPDATE` of `user_id` (1143) and any write by an admin are denied |
 | Domain rules, no database | 19 | An application window is open strictly between its first and last instant |
 | Student server over HTTP | 35 | Another student's reservation ID answers `not-found` and the row is unchanged |
-| Simultaneous requests | 4 | Of eight applications sent at once by one student exactly one succeeds; likewise of eight changes with one version |
+| Simultaneous requests | 4 | Of eight applications sent at once by one student exactly one succeeds; likewise of eight changes |
 | Admin server over HTTP | 23 | An admin's attempt to close applications is refused by MySQL and answered 403; a master's succeeds |
 | Response shapes, configuration | 9 + 1 | Each response has the fields the front end's types expect |
 
+**Listing 4.** `mysql` client output on the seed data, as the master and then the admin account; student 1 already has a reservation in 2027-02.
+
+```text
+mysql> INSERT INTO gown_reservations (user_id, period_id, /* ... */) VALUES (1, '2027-02', /* ... */);
+ERROR 1062 (23000) at line 1: Duplicate entry '1-2027-02-1' for key 'gown_reservations.uq_gown_reservations_active'
+mysql> UPDATE gown_periods SET is_open = FALSE WHERE id = '2027-02';
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'gradgown_admin'@'127.0.0.1' for table 'gown_periods'
+```
+
 The race result matters most for P2: the original prevented a double reservation with a query inside a transaction, and here nothing checks first, eight requests race, and the UNIQUE key lets one through. A headless browser also drove the student flows and the admin read screens (Screens D1 to D3).
 
-Tests cover only what their author thought of, so AI agents that were given the documents and the code, but not the implementer's reasoning, also read the servers and sent them requests the API does not expect. No request got past a constraint or a privilege, and in 3,150 mixed admin and master requests MySQL's general log showed every statement on the account that matched the signed-in role. The defects they found were all in server code: input handling, resource handling and, once, the code around a constraint, where a lost response overwrote the audit row of a committed command so that a retry was not recognised. These were fixed and given tests; six further findings were left as out of scope, and Section 4.4 names the main one.
+Tests cover only what their author thought of, so AI agents that were given the documents and the code, but not the implementer's reasoning, also read the servers and sent them requests the API does not expect. No request got past a constraint or a privilege, and in 3,150 mixed admin and master requests MySQL's general log showed every statement on the account that matched the signed-in role. The defects they found were all in server code: input handling, resource handling and, once, the code around a constraint (a retry after a lost response was not recognised). These were fixed and given tests; six further findings were left as out of scope, and Section 4.4 names the main one.
 
 ### 4.2 Where is the filtering done? (P1)
 
@@ -182,7 +191,7 @@ Tests cover only what their author thought of, so AI agents that were given the 
 
 **Why Table 3 looks like this.** The original downloads a page and filters it in the browser. A page shows 50 reservations and reads 51, so a person at position $k$ from the newest costs $\lceil k/50 \rceil$ requests and $51\lceil k/50 \rceil$ documents, each request a press of "next". In SQL the `WHERE` clause is applied to the whole round before anything is sent, so the cost is one statement and one row wherever the person is.
 
-Table 3 does not show MySQL reading less. The name search is `LIKE '%…%'`, which no B-tree index can serve [8, §10.3.9], so it reads every reservation of the round; the count (seven mentors and "no choice") reads the registrations twice and its temporary table twice more, and its screen still downloads the whole list as well. What shrinks is what travels to the browser and the number of round trips. Nor does the table show the original giving wrong answers. Its screens say that they search "the current page" and "the latest 200", it reports an error above 1,000 registrations instead of a wrong count, and at the estimated size both sides count correctly. It can also export a whole list, and another screen finds a request by ID in the last 24 hours of server logs.
+Table 3 does not show MySQL reading less. The name search is `LIKE '%…%'`, which no B-tree index can serve [8, §10.3.9], so it reads every reservation of the round; the count (seven mentors and "no choice") reads the registrations twice and its temporary table twice more, and its screen still downloads the whole list as well. What shrinks is what travels to the browser and the number of round trips. Nor does the table show the original giving wrong answers. Its screens say that they search "the current page" and "the latest 200", it reports an error above 1,000 registrations instead of a wrong count, and at the estimated size both sides count correctly. It can also export a whole list, and another screen finds a request by ID in the last day's server logs.
 
 **Indexes.** The schema began with only the indexes that its keys create, and two were added because of measurements (Table 4). Without a secondary index each page of the audit list sorted the whole table. An index on `(created_at, operation_id)` cut a page to about 300 rows, but for an outcome that matches nothing it walked the entire index, so `(outcome, created_at, operation_id)` was added as well.
 
@@ -197,7 +206,7 @@ Checking these numbers exposed another fault. The cursor of later pages was firs
 
 ### 4.3 Front end
 
-Without the Firebase SDK the student site's JavaScript fell from 1,444 KB to 890 KB (Table C1), and its first screen gets its data from four same-origin REST requests instead of a Firestore channel. No gain in load time is claimed: the original had already cut its mobile load time (Lighthouse LCP) from 10.85 s to 5.66 s itself, and this project runs only locally, without real sign-in.
+Without the Firebase SDK the student site's JavaScript fell from 1,444 KB to 890 KB (Table C1), and its first screen gets its data from four same-origin REST requests instead of a Firestore channel. No gain in load time is claimed: the original had already cut its mobile load time (Lighthouse LCP) from 10.85 s to 5.66 s itself, and this project runs only locally.
 
 ### 4.4 Limitations
 
@@ -213,9 +222,9 @@ The project rebuilt a Firebase service on MySQL with its rules, roles and querie
 - **Defects appeared around the schema, not in it.** Every defect the review found was in server code, one of them in the code around a constraint. No constraint let a bad row in.
 - **A test of the forbidden case caught a wrong setup.** The seed script ran in UTC, not Seoul time; the test "two slots with the same start are rejected" exposed it when the second slot was accepted.
 - **Without subscriptions, "when to read again" became a front-end task.** Four of the six defects found in the browser came from removing them.
-- **Whoever designs a comparison reads it in their own favour.** Earlier readings said the original silently miscounts above 1,000 registrations (it reports an error), that an index made a page cost 300 rows "however large the table" (true of the first page only), and twice credited the rebuild with savings the original had already made. The last was caught while this report was checked.
+- **Whoever designs a comparison reads it in their own favour.** Earlier readings said the original silently miscounts above 1,000 registrations (it reports an error), that an index made a page cost 300 rows "however large the table" (only the first page), and twice credited the rebuild with savings the original had already made, once in a draft of this report.
 
-**What could have been done better.** The name search still reads the whole round; a prefix search or a full-text index would let an index help. The registration screen still downloads the whole list. The race when applications close should be fixed with a locking read, and the data sizes should come from the real service.
+**What could have been done better.** The name search still reads the whole round; a prefix search or a full-text index would let an index help. The race when applications close should be fixed with a locking read, and the data sizes should come from the real service.
 
 ## References
 

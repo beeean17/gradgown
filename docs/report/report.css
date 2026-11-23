@@ -46,6 +46,7 @@ pre {
   break-inside: avoid;
 }
 pre code { font-size: inherit; }
+pre:has(code.language-text) { font-size: 6.9pt; }  /* client output: the error lines are long */
 
 /* Abstract: the block quote under the title */
 blockquote {
