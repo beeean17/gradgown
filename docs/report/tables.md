@@ -2,7 +2,7 @@
 
 The tables of the report, in English because the report is. Each one says where its content comes from; when that source changes, the table must change with it. Numbers are those of 2026-11-19.
 
-Table 1 and Table 3 are the first to move to the appendix if the body runs over six pages ([outline](./outline.md)).
+Table 1 and Table 3 are the first to move to the appendix if the body runs over six pages ([outline](./outline.md)). They did (2026-11-23): in [report.md](./report.md) Table 1 here is Table A1, Table 2 is Table 1 with its second half as Table B1, Table 3 is Table B2, and Tables 4, 5 and 6 are Tables 2, 3 and 4. The report's cells are shortened to fit; the numbers must stay the same as here.
 
 ## Table 1. From Firestore documents to tables
 
@@ -88,7 +88,7 @@ Source: `./gradlew test` on 2026-11-19 (257 tests, all passing; the same commit 
 
 Beyond the automated tests, the servers were checked by a reviewer that had not written them ([dynamic.md](../testing/dynamic.md)). No request got past a constraint or a grant: no duplicate reservation, no invalid choice, no write by an admin, no access to another student's row. The defects that turned up were all in server code: in how it accepts input and handles resources, and once in the logic around a constraint, where the audit row of a command that had committed was overwritten as failed, so that a retry was not recognised as a repeat. The primary key held; the code that reads it was wrong. Two shapes remain outside the error format: Tomcat answers a malformed address with its own HTML page, and `TRACE` and `/error` are not covered.
 
-The measurements were checked the same way ([evaluation.md](../decisions/evaluation.md)). That review found three claims overstated in this project's favour, a paging condition that did not use its index, and a search the audit screen had lost; Tables 5 and 6 are the corrected results.
+The measurements were checked the same way ([evaluation.md](../decisions/evaluation.md)). That review found three claims overstated in this project's favour (a fourth, about the first screen's loading, was found on 2026-11-23 when the report was checked; see [evaluation.md](../decisions/evaluation.md)), a paging condition that did not use its index, and a search the audit screen had lost; Tables 5 and 6 are the corrected results.
 
 ## Table 5. Where the filtering is done
 
@@ -104,7 +104,7 @@ Source: [`eval/results/actual.md`](../../eval/results/actual.md), [`eval/results
 | | 500,000 rows | The same | Paging: 1,000 pages, 206,222 rows read. By request ID: the same 2 rows |
 | Announcements sent to a student | 30, of which 5 hidden | One document (34 KB) that includes the 5 hidden ones | The 25 visible rows (22 KB) |
 
-What the table shows is where the work is done, not which store is faster. The original screens say that they search "the current page" and "the latest 200", so they are not wrong within their limits, and the original has ways around them that the table does not measure: the whole list can be exported as a spreadsheet, and a separate screen finds a request by its ID in the server logs. Someone who applied recently is on its first page. MySQL does not read less: the name search is `LIKE '%…%'` and reads every reservation of the round, and the count reads every registration more than once. What shrinks is what travels to the browser and how many round trips it takes. Finding an old audit row by paging costs MySQL page after page as well; what finds it at once is the key. The count is also only one question: the admin screen that shows it fetches the whole list of registrations too, as the original does, with one request more. At the size the service is thought to have (a few hundred registrations) both sides answer correctly.
+What the table shows is where the work is done, not which store is faster. The original screens say that they search "the current page" and "the latest 200", so they are not wrong within their limits, and the original has ways around them that the table does not measure: the whole list can be exported as a spreadsheet, and a separate screen finds a request by its ID in the server logs of the last 24 hours (corrected 2026-11-23: an old request cannot be found there either). Someone who applied recently is on its first page. MySQL does not read less: the name search is `LIKE '%…%'` and reads every reservation of the round, and the count reads every registration more than once. What shrinks is what travels to the browser and how many round trips it takes. Finding an old audit row by paging costs MySQL page after page as well; what finds it at once is the key. The count is also only one question: the admin screen that shows it fetches the whole list of registrations too, as the original does, with one request more. At the size the service is thought to have (a few hundred registrations) both sides answer correctly.
 
 ## Table 6. Rows read for one page of the audit log, by index
 

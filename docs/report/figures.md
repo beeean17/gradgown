@@ -34,7 +34,9 @@ Two things about Mermaid that these runs showed:
 
 A line attaches to a table, not to a column: the row it happens to touch means nothing. The label on the line names the column.
 
-**Open:** whether the body carries `er-gown` or `er-gown-compact`. Neither is chosen; see Figure 2.
+The report ([report.md](./report.md), 2026-11-23) uses `architecture` at 86% of the text width, `er-gown-compact` at 57% beside the text of its section, and `er-full` in the appendix. `er-gown` is not used. That choice was delegated, not confirmed item by item ([outline](./outline.md)).
+
+The three `screen-*.png` files in `figures/` are not drawn by the script. They are screenshots from the browser check of 2026-11-18, copied from the local `artifacts/browser-check/` for Appendix D; the names and numbers in them are seed data.
 
 ### Rendering again
 
@@ -146,7 +148,7 @@ erDiagram
 
 ### Compact version (proposal)
 
-The same five tables and seven lines, with only the keys and the columns that a constraint or a rule in the report rests on. Left out: `last_login_at`; `is_open` and the four window timestamps of a period; `ends_at` and `enabled` of a slot; `name`, `student_id` and `size` of a reservation; `action` and `created_at` of the audit log. The body already prints the DDL of `gown_reservations` as a listing, so the figure does not have to repeat every column. Proposed for the body because of its size; not decided.
+The same five tables and seven lines, with only the keys and the columns that a constraint or a rule in the report rests on. Left out: `last_login_at`; `is_open` and the four window timestamps of a period; `ends_at` and `enabled` of a slot; `name`, `student_id` and `size` of a reservation; `action` and `created_at` of the audit log. The body already prints the DDL of `gown_reservations` as a listing, so the figure does not have to repeat every column. Proposed for the body because of its size, and used there since 2026-11-23.
 
 <!-- figure: er-gown-compact -->
 ```mermaid
