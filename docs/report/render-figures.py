@@ -17,6 +17,7 @@ import json
 import pathlib
 import re
 import sys
+import threading
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "figures"
@@ -36,6 +37,37 @@ async function send(path, body, type) {
   if (!answer.ok) throw new Error(path + ": " + answer.status + " " + await answer.text());
 }
 
+async function draw(figure) {
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  holder.innerHTML = (await mermaid.render("figure-" + figure.name, figure.source)).svg;
+  const svg = holder.querySelector("svg");
+  const [, , width, height] = svg.getAttribute("viewBox").split(/\\s+/).map(Number);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.style.removeProperty("max-width");
+  const text = new XMLSerializer().serializeToString(svg);
+  await send("/figure/" + figure.name + ".svg", text, "image/svg+xml");
+  if (text.includes("<foreignObject")) {
+    await send("/note", figure.name + ".svg has HTML labels: Word, LaTeX and Inkscape may not show its text", "text/plain");
+  }
+
+  const image = new Image();
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(width * SCALE);
+  canvas.height = Math.ceil(height * SCALE);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "white";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!png) throw new Error("the browser would not turn the drawing into a PNG");
+  await send("/figure/" + figure.name + ".png", png, "image/png");
+}
+
+let failures = 0;
 try {
   const figures = await (await fetch("/figures.json")).json();
   // Labels are drawn as SVG text, not as HTML inside the SVG, so that Word, LaTeX and
@@ -46,39 +78,20 @@ try {
     flowchart: { useMaxWidth: false, htmlLabels: false }, er: { useMaxWidth: false },
   });
   for (const figure of figures) {
-    const holder = document.createElement("div");
-    document.body.append(holder);
-    holder.innerHTML = (await mermaid.render("figure-" + figure.name, figure.source)).svg;
-    const svg = holder.querySelector("svg");
-    const [, , width, height] = svg.getAttribute("viewBox").split(/\\s+/).map(Number);
-    svg.setAttribute("width", width);
-    svg.setAttribute("height", height);
-    svg.style.removeProperty("max-width");
-    const text = new XMLSerializer().serializeToString(svg);
-    if (text.includes("<foreignObject")) throw new Error(figure.name + ": the SVG contains HTML labels");
-    await send("/figure/" + figure.name + ".svg", text, "image/svg+xml");
-
-    const image = new Image();
-    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(width * SCALE);
-    canvas.height = Math.ceil(height * SCALE);
-    const context = canvas.getContext("2d");
-    context.fillStyle = "white";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    await send("/figure/" + figure.name + ".png", png, "image/png");
+    try {
+      await draw(figure);
+    } catch (error) {
+      failures += 1;
+      await send("/note", figure.name + " failed: " + error, "text/plain");
+    }
   }
-  await send("/done", "", "text/plain");
-  status.textContent = "Done: " + figures.map((figure) => figure.name).join(", ");
-  status.id = "done";
 } catch (error) {
-  status.textContent = "Failed: " + error;
-  status.id = "failed";
-  await fetch("/failed", { method: "POST", body: String(error) });
+  failures += 1;
+  await fetch("/note", { method: "POST", body: "failed: " + error });
 }
+status.textContent = failures ? "Finished with " + failures + " failure(s); see the terminal" : "Done";
+status.id = failures ? "failed" : "done";
+await fetch(failures ? "/failed" : "/done", { method: "POST", body: "" });
 </script>"""
 
 
@@ -112,13 +125,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if length > LIMIT:
             return self.reply(413, b"too large")
         body = self.rfile.read(length)
-        if self.path == "/done":
-            self.server.outcome = 0
+        if self.path == "/note":
+            print(body.decode("utf-8", "replace"), flush=True)
             return self.reply(204)
-        if self.path == "/failed":
-            print(body.decode("utf-8", "replace"), file=sys.stderr)
-            self.server.outcome = 1
-            return self.reply(204)
+        if self.path in ("/done", "/failed"):
+            self.reply(204)
+            self.server.outcome = 0 if self.path == "/done" else 1
+            return self.server.finished.set()
         match = re.fullmatch(r"/figure/([\w-]+)\.(svg|png)", self.path)
         if not match or match.group(1) not in self.server.figures:
             return self.reply(404, b"not a figure of figures.md")
@@ -137,14 +150,18 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 8791
-    server = http.server.HTTPServer(("127.0.0.1", port), Handler)
+    # One thread per connection: a browser opens connections it does not use at once, and
+    # a server that takes them one at a time waits on those forever.
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.mermaid = pathlib.Path(sys.argv[1]).resolve()
     server.figures = figures()
     server.outcome = None
+    server.finished = threading.Event()
     OUT.mkdir(exist_ok=True)
     print(f"Open http://127.0.0.1:{port}/ in a browser ({len(server.figures)} figures)", flush=True)
-    while server.outcome is None:
-        server.handle_request()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    server.finished.wait()
+    server.shutdown()
     sys.exit(server.outcome)
 
 
