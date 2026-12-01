@@ -173,6 +173,47 @@ final class Firestore {
     return new Read(docs.size(), bytes(rows), docs);
   }
 
+  /** What listing a collection cost: requests (one per page), documents, bytes. */
+  record Listing(int requests, int documents, long bytes, List<JsonNode> docs) {}
+
+  /**
+   * Lists the documents of a top-level collection, page by page, as the Admin SDK's {@code
+   * listDocuments()} does. The emulator returns whole documents; the bytes are therefore an upper
+   * bound for the SDK, which asks for names only.
+   */
+  Listing list(String collection) {
+    List<JsonNode> docs = new ArrayList<>();
+    int requests = 0;
+    long bytes = 0;
+    String pageToken = null;
+    do {
+      String url = documents + "/" + collection + "?pageSize=300"
+          + (pageToken == null ? "" : "&pageToken=" + java.net.URLEncoder.encode(pageToken, StandardCharsets.UTF_8));
+      JsonNode page = JSON.readTree(send(HttpRequest.newBuilder(URI.create(url)).GET()));
+      requests++;
+      bytes += bytes(page);
+      if (page.has("documents")) {
+        page.get("documents").forEach(docs::add);
+      }
+      pageToken = page.has("nextPageToken") ? page.get("nextPageToken").asString() : null;
+    } while (pageToken != null && !pageToken.isEmpty());
+    return new Listing(requests, docs.size(), bytes, docs);
+  }
+
+  /** Runs a query over a subcollection of one document, with no filter or order. */
+  Read queryUnder(String parentPath, String collection) {
+    Map<String, Object> query = Map.of("from", List.of(Map.of("collectionId", collection)));
+    JsonNode rows =
+        JSON.readTree(post(documents + "/" + parentPath + ":runQuery", Map.of("structuredQuery", query)));
+    List<JsonNode> docs = new ArrayList<>();
+    for (JsonNode row : rows) {
+      if (row.has("document")) {
+        docs.add(row.get("document"));
+      }
+    }
+    return new Read(docs.size(), bytes(rows), docs);
+  }
+
   private String post(String url, Object body) {
     return send(
         HttpRequest.newBuilder(URI.create(url))
