@@ -6,7 +6,7 @@
 진행 방식: 슬라이드의 블럭을 하나씩 쓴다. 블럭마다 사용자에게 필요한 내용을 질문하고, 답을 받아 쓴 뒤 다음 블럭으로 넘어간다.
 블럭 순서: 서론 ①~⑥ → 2 배경과 동기 → 3 설계와 구현 (1) 전체 구조 (2) 설계 (3) 구현 (4) 단점·안정성·견고성 → 4 평가 (1) 결과와 이유 (2) 수치 분석 (3) 기존 방식과 비교 → 5 결론 → 초록(마지막).
 
-진행 상황 (2026-12-01 갱신): 서론, 2~5절을 씀. 남은 것: 초록, 제목, 부록(A 전체 ER과 스키마, 표 A2 규칙 전체, D 화면, 실행 방법), 참고문헌 정리, 영어 번역.
+진행 상황 (2026-12-01 갱신): 제목, 초록, 서론, 2~5절, 참고문헌(1~3으로 다시 매김), 부록 A(전체 ER, 표 A1~A4), B(화면), C(실행 방법)를 씀. 남은 것: 5절에서 Claude가 덧붙인 두 곳의 사용자 확인, 작성자 이름과 학번, 영어 번역과 PDF 빌드.
 채점 기준으로 삼는 것(사용자, 2026-12-01): 4번 슬라이드 General Advice. 실제 문제, ER 모델(본문에), DB와 상호작용하는 코드(Java 코드째로), 실행 결과(실제 출력), 발견과 더 잘할 수 있었던 점(5절, 그때 사용자에게 다시 묻는다). 프로그래밍 모델과 DB 종류는 점수와 무관하므로 서버 구조 설명은 줄인다. 본문 6쪽, 부록은 보충(예시 2가 ER을 부록에 둔 전례). 쪽 배분: 서론 0.8, 2절 0.5, 3.1 0.5, 3.2 1.3, 3.3 1.0, 3.4 0.3, 4절 1.1, 5절 0.5.
 
 실제 운영 규모(사용자 제공, 2026-12-01): 가입자 306명. 학위복 대여 신청 2월 50, 3월 8, 4월 1, 5월 8, 8월 6, 9월 2, 10월 7, 11월 8건(합계 90). St:talk 1학기 58명, 2학기 37명. 평가의 합성 데이터(회차당 예약 1,000건, 신청 300건)는 이보다 10배 이상 크다.
@@ -42,26 +42,27 @@ reCAPTCHA, App Check 같은 DB와 무관한 내용은 쓰지 않는다.
 확인이 남은 것: ③ 둘째 문단(Firebase 안에서 고치는 방법)은 Claude가 세운 논리다. 실제 이유와 맞는지, "Firestore는 부분 문자열 검색을 지원하지 않는다"의 근거를 확인해야 한다.
 -->
 
-# (제목 미정)
+# Firestore 문서에서 관계형 스키마로: 졸업 준비 서비스의 데이터, 규칙, 권한을 스키마에 담기
+<!-- 영어 제목(번역 때): From Firestore Documents to a Relational Schema: Data, Rules, and Roles of a Graduation Service. 2026-12-01 사용자 선택. grad42는 정식 이름이 아니라 제목에 넣지 않는다. 보고서의 중심은 이전이 아니라 스키마다. -->
 
 (작성자 이름, 학번)
 
-> **초록.** (마지막에 쓴다. 5~6문장)
+> **초록.** `grad42`는 내가 Firebase 위에서 운영해 온 졸업 준비 서비스로, 학위복 대여와 졸업생 멘토링 신청을 처리한다. 운영하면서 Firestore의 문서 단위 요금과 쓰기 한도에 맞춰 데이터를 사용자 아래로 흩고 한 문서에 몰아넣었고, 그 대가로 사용자 전체를 훑어야 하는 작업, 함수 코드에만 있는 규칙, 세 곳에 흩어진 권한이 생겼다. 이 프로젝트는 두 업무의 데이터를 그 모양대로 MySQL 8.4의 테이블 열한 개로 다시 설계하고, 함수 코드에만 있던 규칙은 `UNIQUE`, 외래 키, `CHECK` 제약으로, 세 등급은 권한이 다른 MySQL 계정 셋으로 스키마에 담았다. 실제 MySQL에서 돌린 자동 테스트 257개로 제약과 권한이 동시 요청에서도 지켜지는 것을 확인했다. 실제 운영 규모의 합성 데이터에서 모든 예약을 사용자와 함께 모으는 작업은 Firestore 요청 615번에서 SQL 한 번이 되었고, 숨긴 공지는 더 이상 브라우저로 가지 않는다. 다만 이득은 데이터베이스가 덜 읽는 데 있지 않고 구조와 정합성에 있으며, 그 대가로 실시간 반영을 잃고 학생끼리의 경계를 서버 코드가 지키게 되었다.
 
 ## 1. 서론
 
 <!-- ① 왜 이 주제가 중요한가 -->
 <!-- 2026-12-01 다시 씀: 논지를 "규모가 커지면 느려진다"에서 "저장소의 요금과 한도에 맞춰 비튼 구조의 대가"로 옮겼다. 이전 판은 git에 없고 세션의 임시 파일에만 있다. -->
-Firebase 같은 BaaS(Backend-as-a-Service)는 서버를 운영하지 않고도 인증과 데이터 저장소를 쓸 수 있게 해 주고, 브라우저가 Cloud Firestore에 직접 질의하게 한다. 그래서 운영 인력이 적은 서비스가 빠르게 시작하기에 알맞다. 그러나 Firestore는 데이터를 문서 단위로 저장하고, 문서 단위로 요금을 매기고, 문서 단위로 권한을 준다. 읽기 요금은 쿼리가 돌려준 문서마다 붙고[2], 읽기 권한은 문서 전체에 한 번에 주어지며[7], 한 문서에 너무 자주 쓰면 경합, 지연, 오류가 생긴다[8]. 다루는 데이터가 서로를 참조하는 관계형 데이터라면, 이 단위들은 구조를 데이터의 모양이 아니라 요금과 한도에 맞춰 정하게 만든다. 그렇게 정한 구조의 대가는 데이터를 찾을 때, 규칙을 지킬 때, 권한을 나눌 때 나온다. 이 보고서는 실제로 운영 중인 서비스 하나를 관계형 데이터베이스로 옮기면서, 저장소에 맞춰 비틀었던 구조를 데이터의 모양대로 되돌리면 무엇이 달라지고 무엇을 잃는지 살펴본다.
+Firebase 같은 BaaS(Backend-as-a-Service)는 서버를 운영하지 않고도 인증과 데이터 저장소를 쓸 수 있게 해 주고, 브라우저가 Cloud Firestore에 직접 질의하게 한다. 그래서 운영 인력이 적은 서비스가 빠르게 시작하기에 알맞다. 그러나 Firestore는 데이터를 문서 단위로 저장하고, 문서 단위로 요금을 매기고, 문서 단위로 권한을 준다. 읽기 요금은 쿼리가 돌려준 문서마다 붙고[1], 읽기 권한은 문서 전체에 한 번에 주어지며[2], 한 문서에 너무 자주 쓰면 경합, 지연, 오류가 생긴다[3]. 다루는 데이터가 서로를 참조하는 관계형 데이터라면, 이 단위들은 구조를 데이터의 모양이 아니라 요금과 한도에 맞춰 정하게 만든다. 그렇게 정한 구조의 대가는 데이터를 찾을 때, 규칙을 지킬 때, 권한을 나눌 때 나온다. 이 보고서는 실제로 운영 중인 서비스 하나를 관계형 데이터베이스로 옮기면서, 저장소에 맞춰 비틀었던 구조를 데이터의 모양대로 되돌리면 무엇이 달라지고 무엇을 잃는지 살펴본다.
 
 <!-- ② 문제 정의 -->
 <!-- P2: "무료 한도를 넘길 뻔함"은 사용자의 경험이다. 보관 함수의 예는 grad42 firebase/functions/reservation-archive.js(사용자마다 get 한 번과 하위 컬렉션 쿼리 한 번). "300 읽기"는 사용자가 든 예일 뿐이라 쓰지 않는다. 시간이 느리다는 주장은 재지 않았으므로 하지 않는다. -->
 `grad42`는 졸업준비위원회의 학위복 대여 예약과 졸업생 멘토링(St:talk) 신청을 처리하는 웹 서비스로, 내가 만들고 Firebase 위에서 운영해 왔다. 운영하면서 이 대가를 직접 겪었다.
 
 - **P1 구조가 요금과 한도에 맞춰졌다.** 공지와 FAQ는 화면을 열 때 읽기 한 번으로 끝나도록 각각 문서 하나에 map으로 몰아넣었다. 하루 무료 읽기 한도 안에 머물기 위한 선택이었다. 반대로 예약과 St:talk 신청은 여러 학생이 동시에 써야 하므로 한 문서에 모을 수 없어서, 사용자 문서 아래의 하위 컬렉션(`users/{uid}/gown_reservations/{id}`)으로 나눴다. 사용자, 회차, 신청이라는 데이터의 모양과는 관계없는 기준이다.
-- **P2 찾으려면 전부 읽는다(성능, 비용).** 신청이 사용자마다 흩어져 있으므로, 사용자에 걸친 작업은 사용자 문서를 하나씩 따라가야 한다. 예를 들어 회차의 예약을 보관하는 함수는 사용자 문서 목록을 받은 뒤, 사용자마다 문서 하나와 그 아래 예약 컬렉션을 차례로 읽는다. 가입자 306명이면 요청이 600번을 넘고, 예약이 없는 사용자의 빈 쿼리에도 읽기 요금이 붙는다[2]. 개발하면서 하루 무료 읽기 한도인 5만 번을 넘길 뻔한 적도 있다. 관리자의 예약 검색은 받은 페이지(51건) 안에서만 되므로, 신청이 한 페이지를 넘으면 페이지 밖의 학생은 찾을 수 없다.
+- **P2 찾으려면 전부 읽는다(성능, 비용).** 신청이 사용자마다 흩어져 있으므로, 사용자에 걸친 작업은 사용자 문서를 하나씩 따라가야 한다. 예를 들어 회차의 예약을 보관하는 함수는 사용자 문서 목록을 받은 뒤, 사용자마다 문서 하나와 그 아래 예약 컬렉션을 차례로 읽는다. 가입자 306명이면 요청이 600번을 넘고, 예약이 없는 사용자의 빈 쿼리에도 읽기 요금이 붙는다[1]. 개발하면서 하루 무료 읽기 한도인 5만 번을 넘길 뻔한 적도 있다. 관리자의 예약 검색은 받은 페이지(51건) 안에서만 되므로, 신청이 한 페이지를 넘으면 페이지 밖의 학생은 찾을 수 없다.
 - **P3 규칙이 코드에만 있다(정합성).** "회차당 학생 한 명에 유효 예약 하나", "슬롯은 그 회차의 것", "두 세션의 멘토는 서로 다르다" 같은 규칙을 Cloud Functions만 검사한다. Firestore에는 여러 문서에 걸친 유일성이나 참조를 제약으로 선언할 방법이 없으므로, 함수에 결함이 있으면 잘못된 데이터를 막는 것이 없다.
-- **P4 권한이 여러 곳에 흩어져 있다.** 조회만 하는 관리자 등급 하나를 더하는 데, 보안 규칙의 판별 함수, 등록된 관리자 목록 문서, Cloud Functions의 권한 표를 함께 고치고 손으로 맞춰야 했고 구현에 꽤 오래 걸렸다. 읽기 권한이 문서 전체에 주어지므로[7], P1에서 한 문서에 모은 공지 가운데 숨긴 공지까지 로그인하지 않은 방문자의 브라우저로 내려가고, 학생 웹이 받은 뒤에 거른다.
+- **P4 권한이 여러 곳에 흩어져 있다.** 조회만 하는 관리자 등급 하나를 더하는 데, 보안 규칙의 판별 함수, 등록된 관리자 목록 문서, Cloud Functions의 권한 표를 함께 고치고 손으로 맞춰야 했고 구현에 꽤 오래 걸렸다. 읽기 권한이 문서 전체에 주어지므로[2], P1에서 한 문서에 모은 공지 가운데 숨긴 공지까지 로그인하지 않은 방문자의 브라우저로 내려가고, 학생 웹이 받은 뒤에 거른다.
 
 <!-- ③ 기존 방식과 비교 -->
 이 작업은 새 기법을 제안하는 연구가 아니라 운영 중인 서비스의 이전이다. 그래서 비교할 대상은 다른 연구가 아니라 같은 서비스의 기존 방식, 곧 Firebase 위에서 운영 중인 `grad42`다. 새 버전은 `grad42`의 두 웹과 업무 규칙을 가져와 백엔드를 바꾸었으므로(관리자 웹은 범위 밖 화면을 덜어 냈다), 같은 데이터에 같은 작업을 시켜 두 방식을 직접 비교할 수 있다(4절).
@@ -242,9 +243,9 @@ jdbc.sql("""
 
 ## 4. 평가
 
-<!-- 근거: 4.1 테스트 수는 2026-11-23 실행(report.md 표 2), mysql 출력은 시드 데이터에서 실행한 것(outline.md "코드 4의 출처"). 4.2는 eval/results/real.md(2026-12-01). 4.3은 eval/results/actual.md, x100.md(2026-11-19). 번들은 eval/results/bundle.md. 화면 갈무리는 부록 D. -->
+<!-- 근거: 4.1 테스트 수는 2026-11-23 실행(report.md 표 2), mysql 출력은 시드 데이터에서 실행한 것(outline.md "코드 4의 출처"). 4.2는 eval/results/real.md(2026-12-01). 4.3은 eval/results/actual.md, x100.md(2026-11-19). 번들은 eval/results/bundle.md. 화면 갈무리는 부록 B. -->
 
-평가는 두 가지를 묻는다. 데이터베이스로 옮긴 규칙과 권한이 실제로 지켜지는가(4.1), 그리고 같은 일을 할 때 기존 방식과 무엇이 달라지는가(4.2, 4.3). 두 서버와 두 웹을 띄워 실제로 동작하는 화면은 부록 D에 있다.
+평가는 두 가지를 묻는다. 데이터베이스로 옮긴 규칙과 권한이 실제로 지켜지는가(4.1), 그리고 같은 일을 할 때 기존 방식과 무엇이 달라지는가(4.2, 4.3). 두 서버와 두 웹을 띄워 실제로 동작하는 화면은 부록 B에 있다.
 
 ### 4.1 제약과 권한이 지켜지는가 (P3, P4)
 
@@ -310,8 +311,101 @@ MySQL 쪽에서는 실행 계획을 보고 인덱스를 더했다. 감사 로그
 
 ## 참고문헌
 
-<!-- 번호는 기존 report.md의 참고문헌을 따른다. 쓰면서 다시 매긴다. -->
-2. Google. *Understand Cloud Firestore billing.* firebase.google.com/docs/firestore/pricing
-3. Google. *Securely query data.* firebase.google.com/docs/firestore/security/rules-query
-7. Google. *Control access to specific fields.* firebase.google.com/docs/firestore/security/rules-fields
-8. Google. *Best practices for Cloud Firestore.* "Updates to a single document". firebase.google.com/docs/firestore/best-practices <!-- 고정된 문서당 쓰기 한도(초당 1회)는 Firestore Native 문서에 없다(2026-12-01 확인). 이 페이지는 "최대 속도는 작업량에 달렸고, 쓰기가 충분히 잦으면 경합, 지연, 오류가 생긴다"고만 한다. -->
+<!-- 본문에 처음 나오는 순서로 매겼다(2026-12-01). 웹 문서의 접속일은 최종본에서 적는다. 쓰지 않게 된 "Securely query data"(규칙은 필터가 아니다)는 뺐다. -->
+1. Google. *Understand Cloud Firestore billing.* firebase.google.com/docs/firestore/pricing
+2. Google. *Control access to specific fields.* firebase.google.com/docs/firestore/security/rules-fields
+3. Google. *Best practices for Cloud Firestore.* "Updates to a single document". firebase.google.com/docs/firestore/best-practices <!-- 고정된 문서당 쓰기 한도(초당 1회)는 Firestore Native 문서에 없다(2026-12-01 확인). 이 페이지는 "최대 속도는 작업량에 달렸고, 쓰기가 충분히 잦으면 경합, 지연, 오류가 생긴다"고만 한다. -->
+
+## 부록 A. 전체 스키마
+
+<!-- 근거: docs/report/tables.md 표 1, 표 2, report.md 부록 A 표 A2(컬럼 목록), db/init/01-schema.sql. 컬럼 목록은 2026-11-23 보고서의 것을 옮겼다. -->
+
+![그림 A1. 열한 테이블 전체의 ER 다이어그램. 기본 키와 외래 키 15개를 모두 보이고, 키가 아닌 컬럼은 줄였다. 관계선은 테이블 상자에 붙고, 선의 이름이 참조하는 컬럼이다.](figures/er-full.png)
+
+**표 A1.** Firestore 문서에서 MySQL 테이블로.
+
+| Firestore (`grad42`) | MySQL 테이블 | 바뀐 것 |
+|---|---|---|
+| `users/{uid}`와 관리자 목록 문서 | `users` | 등급(학생, 관리자, 마스터)이 `role` 컬럼 하나가 된다 |
+| `settings/reservation`, 현재 회차의 문서 하나 | `gown_periods` | 회차마다 한 행이라 지난 회차의 설정이 남는다 |
+| 그 문서 안의 중첩 map `slotsByDate` | `gown_slots` | 시간대마다 한 행 |
+| `users/{uid}/gown_reservations/*` | `gown_reservations` | 수령과 반납 시간대를 외래 키로 가리키고, 시간의 표시 문자열은 더 이상 복사하지 않는다 |
+| `settings/mentoring`과 그 안의 `sessions[]`, `options[]` 배열 | `mentoring_events`, `mentoring_sessions`, `mentoring_options` | 세션과 멘토마다 한 행 |
+| `users/{uid}/mentoring_registrations/*` | `mentoring_registrations` | 고른 멘토를 복합 외래 키로 가리키고, "선택 안 함"(0)은 `NULL`이 되며, 복사해 두던 이메일은 뺀다 |
+| `information/announcements`, 모든 공지가 든 문서 하나 | `announcements`, 뷰 `visible_announcements` | 공지마다 한 행. 학생은 뷰만 읽는다 |
+| `information/faq`, 마찬가지 | `faqs` | FAQ마다 한 행 |
+| `adminAuditLogs/{operationId}` | `audit_logs` | 요청 ID가 기본 키다 |
+
+**표 A2.** 코드에서 스키마로 옮긴 규칙 전체. 오류 번호는 MySQL의 것이다.
+
+| 규칙 | 원본에서 검사하던 곳 | MySQL에서 지키는 것 | 위반하면 |
+|---|---|---|---|
+| 학생 한 명은 한 회차에 유효 예약 하나 | 함수의 트랜잭션 안 쿼리 | `UNIQUE (user_id, period_id, reserved_marker)`. `reserved_marker`는 `status = 'reserved'`이면 1, 아니면 `NULL`인 생성 컬럼 | 1062 |
+| 학생 한 명은 한 행사에 유효 신청 하나 | 같음 | `mentoring_registrations`에 같은 구성 | 1062 |
+| 예약의 두 시간대는 그 예약의 회차 것 | 함수 코드 | 복합 외래 키 `(rent_slot_id, period_id)`, `(return_slot_id, period_id)` → `gown_slots (id, period_id)` | 1452 |
+| 고른 멘토는 그 신청의 행사 것 | 함수 코드 | 복합 외래 키 `(event_id, option_no)`. `NULL`은 검사하지 않는다 | 1452 |
+| 두 세션에서 같은 멘토를 고를 수 없다 | 함수 코드 | `CHECK (first_option_no <> second_option_no)` | 3819 |
+| 두 세션이 모두 "선택 안 함"일 수 없다 | 함수 코드 | `CHECK (first_option_no IS NOT NULL OR second_option_no IS NOT NULL)` | 3819 |
+| 대리 수령이면 대리인의 이름과 연락처가 있다 | 함수 코드 | `is_proxy`, `proxy_name`, `proxy_phone`에 걸친 `CHECK` | 3819 |
+| 학년은 1~4, 멘토 번호는 1~7 | 함수 코드 | `CHECK ... BETWEEN` | 3819. 범위 밖의 멘토를 가리키는 신청은 외래 키에서 먼저 거부된다(1452) |
+| 크기는 s, m, l 가운데 하나 | 함수 코드 | `ENUM` | 1265 |
+| 같은 요청은 한 번만 처리한다 | 감사 로그 문서가 있는지 | `audit_logs`의 `PRIMARY KEY (operation_id)` | 1062 |
+| 현재 회차와 현재 행사는 하나씩 | 설정 문서가 하나뿐이었다 | `UNIQUE (current_marker)`. `is_current`이면 1, 아니면 `NULL`인 생성 컬럼 | 1062 |
+| 무언가가 가리키는 시간대, 회차, 사용자는 지울 수 없다 | 필요 없었다(예약이 시간을 복사해 들고 있었다) | 기본값 `RESTRICT`인 외래 키 | 1451 |
+
+마지막 줄은 복사 대신 참조를 쓰면서 이 설계가 새로 만든 규칙이다.
+
+**표 A3.** 서버 코드에 남은 규칙과 그 이유.
+
+| 규칙 | 스키마가 담지 못하는 이유 |
+|---|---|
+| 신청, 변경, 취소는 접수가 열려 있고 기간 안일 때만 된다 | 지금 시각에 따라 답이 달라진다 |
+| 반납 시각은 수령 시각보다 앞설 수 없다 | 다른 두 행(시간대)의 값을 비교한다 |
+| 막아 둔 시간대는 고를 수 없다 | 참조하는 행의 컬럼에 달렸다 |
+| 현재 회차의 유효 예약만 바꿀 수 있다 | 어느 회차가 현재인지에 달렸다 |
+| 멘토 일곱 명의 이름이 모두 있어야 접수를 열 수 있다 | 다른 테이블의 일곱 행에 걸친 조건이다 |
+| 그 사이에 바뀐 예약은 고치지 않는다 | 스키마는 `version` 컬럼만 주고, 서버가 `UPDATE`의 `WHERE`에 `version = ?`를 넣는다 |
+
+**표 A4.** 열한 테이블의 모든 컬럼(`db/init/01-schema.sql`의 순서). 따로 적지 않은 컬럼은 `NOT NULL`이다.
+
+| 테이블 | 컬럼 |
+|---|---|
+| `users` | `id` BIGINT (PK), `email` VARCHAR(254), `role` ENUM, `created_at` TIMESTAMP, `last_login_at` TIMESTAMP (null) |
+| `gown_periods` | `id` CHAR(7) (PK), `is_open` BOOLEAN, `apply_starts_at` TIMESTAMP, `apply_ends_at` TIMESTAMP, `edit_starts_at` TIMESTAMP, `edit_ends_at` TIMESTAMP, `is_current` BOOLEAN, `current_marker` TINYINT (생성, null) |
+| `gown_slots` | `id` BIGINT (PK), `period_id` CHAR(7) (FK), `starts_at` TIMESTAMP, `ends_at` TIMESTAMP, `enabled` BOOLEAN |
+| `gown_reservations` | `id` BIGINT (PK), `user_id` BIGINT (FK), `period_id` CHAR(7) (FK), `rent_slot_id` BIGINT (FK), `return_slot_id` BIGINT (FK), `status` ENUM, `name` VARCHAR(60), `student_id` VARCHAR(30), `department` VARCHAR(60), `phone` VARCHAR(30), `size` ENUM, `is_proxy` BOOLEAN, `proxy_name` VARCHAR(60) (null), `proxy_phone` VARCHAR(30) (null), `created_by` BIGINT (FK), `version` INT, `created_at` TIMESTAMP, `updated_at` TIMESTAMP, `reserved_marker` TINYINT (생성, null) |
+| `mentoring_events` | `id` CHAR(7) (PK), `is_open` BOOLEAN, `apply_starts_at` TIMESTAMP, `apply_ends_at` TIMESTAMP, `event_date` DATE, `location` VARCHAR(200), `intro` VARCHAR(3000), `notes` JSON, `epic_folio_url` VARCHAR(500), `is_epic_folio_link_open` BOOLEAN, `is_current` BOOLEAN, `current_marker` TINYINT (생성, null) |
+| `mentoring_sessions` | `event_id` CHAR(7) (PK, FK), `session_no` TINYINT (PK), `label` VARCHAR(30), `starts_at` TIMESTAMP, `ends_at` TIMESTAMP |
+| `mentoring_options` | `event_id` CHAR(7) (PK, FK), `option_no` TINYINT (PK), `name` VARCHAR(200) |
+| `mentoring_registrations` | `id` BIGINT (PK), `user_id` BIGINT (FK), `event_id` CHAR(7) (FK), `first_option_no` TINYINT (FK, null), `second_option_no` TINYINT (FK, null), `status` ENUM, `name` VARCHAR(60), `department` VARCHAR(60), `student_id` VARCHAR(30), `grade` TINYINT, `phone` VARCHAR(30), `created_by` BIGINT (FK), `version` INT, `created_at` TIMESTAMP, `updated_at` TIMESTAMP, `reserved_marker` TINYINT (생성, null) |
+| `announcements` | `id` BIGINT (PK), `title` VARCHAR(200), `content` TEXT, `category` VARCHAR(30), `is_pinned` BOOLEAN, `is_visible` BOOLEAN, `is_popup` BOOLEAN, `popup_order` INT (null), `show_on_home` BOOLEAN, `author_id` BIGINT (FK), `created_at` TIMESTAMP, `updated_at` TIMESTAMP |
+| `faqs` | `id` BIGINT (PK), `question` VARCHAR(500), `answer` TEXT, `category` VARCHAR(30), `tags` JSON, `display_order` INT, `is_visible` BOOLEAN, `created_at` TIMESTAMP, `updated_at` TIMESTAMP |
+| `audit_logs` | `operation_id` VARCHAR(128) (PK), `domain` VARCHAR(20), `action` VARCHAR(40), `actor_id` BIGINT (FK), `target_id` BIGINT (null), `outcome` ENUM, `failure_kind` ENUM (null), `error_code` VARCHAR(40) (null), `created_at` TIMESTAMP(3), `completed_at` TIMESTAMP(3) (null) |
+
+## 부록 B. 실행 화면
+
+두 서버와 두 웹을 로컬에서 띄워 헤드리스 Chrome으로 찍은 화면이다. 화면의 이름, 학번, 전화번호는 모두 시드 데이터의 가짜 값이다.
+
+![화면 B1. 학생 웹(모바일). 유효한 학위복 예약 하나와 변경, 취소 버튼.](figures/screen-student-me.png)
+
+![화면 B2. 관리자 웹. 조회만 하는 관리자(admin01@example.com)로 로그인해 회차 전체에서 예약을 검색한 결과(3.3.2의 코드 2).](figures/screen-admin-search.png)
+
+![화면 B3. 관리자 웹. St:talk 멘토와 세션별 신청 인원. SQL의 GROUP BY 한 번으로 센다.](figures/screen-admin-counts.png)
+
+## 부록 C. 로컬에서 실행하기
+
+<!-- 저장소 README.md의 명령과 같다(2026-12-01 확인). 테스트 수 257은 2026-11-23 실행 기준. -->
+
+Docker, JDK 21, Node.js 22가 필요하다.
+
+```sh
+docker compose up -d --wait               # MySQL 8.4, 127.0.0.1:3306. 처음 뜰 때 db/init/*.sql이 실행된다
+./gradlew :student-server:bootRun         # 학생용 서버, http://127.0.0.1:8080
+./gradlew :admin-server:bootRun           # 관리자용 서버, http://127.0.0.1:8081
+(cd web && npm ci && npm run dev)         # 학생 웹, http://127.0.0.1:5173
+(cd admin-web && npm ci && npm run dev)   # 관리자 웹, http://127.0.0.1:5174
+./gradlew test                            # 테스트 전체. 테스트용 MySQL 컨테이너를 따로 띄운다
+```
+
+테스트 로그인 화면에서 시드 계정을 고른다. 학생 웹은 `student01@example.com`~`student05@example.com`, 관리자 웹은 `admin01@example.com`(조회만)과 `master01@example.com`이다. 4절의 측정 결과와 실행 계획 전체는 저장소의 `eval/results/`에 있고, 측정 방법은 `eval/README.md`에 있다.
+
