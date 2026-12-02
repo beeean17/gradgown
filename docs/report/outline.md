@@ -5,6 +5,8 @@
 - 그림과 표: [figures.md](./figures.md), [tables.md](./tables.md) (2026-11-20, 영어). 그림은 2026-11-23에 이미지로 뽑아 확인했다: [figures/](./figures/)
 - 관련: [보고서 요구사항](../requirements/report-requirements.md), [과제 요구사항](../requirements/course-requirements.md), [evaluation.md](../decisions/evaluation.md), [scope.md](../decisions/scope.md)
 
+> **2026-12-03 다시 씀.** 보고서를 처음부터 다시 썼다. 과제 슬라이드의 형식을 블럭마다 사용자에게 묻고 쓴 한국어 원본이 [draft-v2.md](./draft-v2.md)이고, 그 영어본이 지금의 [report.md](./report.md)다. 논지는 "Firestore의 요금과 한도에 맞춰 비튼 구조를 관계형 스키마로 되돌린다"이고, 평가는 실제 운영 규모(가입자 306명)로 다시 쟀다(`eval/results/real.md`). 아래는 첫 보고서(2026-11-23)의 개요이고, 그 판은 git 기록에 남아 있다(`ef5b914`). 빌드는 `node build-report.mjs`, 제출용(이름과 학번 포함)은 `AUTHOR="…" node build-report.mjs --out submission/report.pdf`다. `submission/`은 공개 저장소라 커밋하지 않는다.
+
 보고서를 쓰기 전에 무엇을 어디에 얼마나 쓸지 정한 문서다. 본문은 [report.md](./report.md)에 있다.
 
 ## 쓴 보고서 (2026-11-23)

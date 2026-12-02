@@ -17,3 +17,6 @@ docs/report/report.html
 
 # Screenshots from browser checks. Kept locally, not committed.
 artifacts/
+
+# The submitted PDF carries the author's name and student ID. Not committed: this repository is public.
+docs/report/submission/

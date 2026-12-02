@@ -9,7 +9,7 @@
 | [requirements/](./requirements/) | [과제 요구사항](./requirements/course-requirements.md)과 [보고서 요구사항·충족 현황](./requirements/report-requirements.md) |
 | [decisions/](./decisions/) | 결정 기록. 결정 하나에 문서 하나 |
 | [contracts/](./contracts/) | 웹과 서버 사이의 계약. [web-api.md](./contracts/web-api.md)는 초안이다 |
-| [report/](./report/) | 보고서. 본문은 [report.md](./report/report.md)이고 빌드한 것이 [report.pdf](./report/report.pdf)다(2026-11-23, 본문 6쪽과 부록). [개요](./report/outline.md)에 무엇을 정하고 썼는지, 어떻게 빌드하는지, 제출 전에 남은 일이 있다. 재료는 [표 여섯](./report/tables.md)과 [그림의 원본](./report/figures.md), 뽑은 이미지(`report/figures/`)다 |
+| [report/](./report/) | 보고서. 본문은 [report.md](./report/report.md)이고 빌드한 것이 [report.pdf](./report/report.pdf)다(2026-12-03에 다시 씀, 본문 6쪽과 부록 A~D). 한국어 원본은 [draft-v2.md](./report/draft-v2.md)다. [개요](./report/outline.md)에 무엇을 정하고 썼는지, 어떻게 빌드하는지, 제출 전에 남은 일이 있다. 재료는 [표 여섯](./report/tables.md)과 [그림의 원본](./report/figures.md), 뽑은 이미지(`report/figures/`)다 |
 | [testing/](./testing/) | 테스트 계획. [개요](./testing/README.md), [정적 계열](./testing/static.md), [동적 계열](./testing/dynamic.md). 스키마·권한 테스트의 도구만 확정이고 나머지는 제안이다 |
 
 ## 구현 현황 (2026-11-18)

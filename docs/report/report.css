@@ -73,14 +73,12 @@ tr + tr td { border-top: 0.25pt solid #ccc; }
 td code, th code { font-size: 0.86em; }
 
 /* Column widths, where the automatic ones wrap more than they need to */
-.table-1 th:nth-child(1) { width: 41%; }
+/* Table 1: rules moved into the schema. Table 2: privileges. Table 3: the comparison at real size. */
+.table-1 th:nth-child(1) { width: 27%; }
+.table-1 th:nth-child(4) { width: 9%; }
 .table-2 td:first-child { white-space: nowrap; }
-.table-3 th:nth-child(1) { width: 21%; }
-.table-3 th:nth-child(2) { width: 12%; }
-.table-3 th:nth-child(3) { width: 32%; }
-.table-3 td:nth-child(2) { white-space: nowrap; }
-.table-4 th:nth-child(1) { width: 27%; }
-.table-4 td { white-space: nowrap; }
+.table-3 th:nth-child(1) { width: 26%; }
+.table-3 th:nth-child(2) { width: 40%; }
 
 .caption {
   font-size: 8.6pt;
@@ -94,7 +92,7 @@ td code, th code { font-size: 0.86em; }
 
 figure { margin: 5pt 0 7pt; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; }
-figure.figure-architecture img { width: 88%; }
+figure.figure-architecture img { width: 66%; }  /* any wider and it falls to the next page */
 
 .references { font-size: 8.2pt; line-height: 1.25; padding-left: 16pt; }
 .references li { text-align: left; margin-bottom: 0.5pt; hyphens: none; overflow-wrap: anywhere; }

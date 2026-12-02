@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds report.md into report.html and, with Chrome, into report.pdf.
 //
-//   cd docs/report && npm install && node build-report.mjs [--no-pdf]
+//   cd docs/report && npm install && node build-report.mjs [--no-pdf] [--out path.pdf]
 //
 // The Markdown is rendered with markdown-it; LaTeX between $…$ and $$…$$ is typeset by
 // KaTeX. The PDF is printed by a headless Chrome, so the page layout is whatever
@@ -10,11 +10,11 @@
 // Two conventions turn plain Markdown into numbered floats, and both read sensibly in
 // any other Markdown viewer:
 //   - a paragraph that is only an image becomes a figure, and its alt text the caption;
-//   - a paragraph that starts with **Table N.** or **Listing N.** is the caption of the
+//   - a paragraph that starts with **Table N.**, **Code N.** or **Listing N.** is the caption of the
 //     table or code block that follows it.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -33,9 +33,15 @@ body = body.replace(/<p><img src="([^"]+)" alt="([^"]*)"\s*\/?><\/p>/g, (_, src,
   const caption = alt.replace(/^((?:Figure|Screen) [A-Z]?\d+\.)/, "<strong>$1</strong>");
   return `<figure class="figure-${escape(name)}"><img src="${src}" alt=""><figcaption>${caption}</figcaption></figure>`;
 });
-// **Table 1.** … / **Listing 1.** … -> caption of what follows
-body = body.replace(/<p>(<strong>(Table|Listing) [A-Z]?\d+\.<\/strong>)/g, (_, label, kind) =>
-  `<p class="caption caption-${kind.toLowerCase()}">${label}`);
+// **Table 1.** … / **Code 1.** (or **Listing 1.**) … -> caption of what follows
+body = body.replace(/<p>(<strong>(Table|Listing|Code) [A-Z]?\d+\.<\/strong>)/g, (_, label, kind) =>
+  `<p class="caption caption-${kind === "Table" ? "table" : "listing"}">${label}`);
+
+// The author line stays a placeholder in the repository, which is public. AUTHOR fills it in
+// for the copy that is submitted: AUTHOR="Name 12345678" node build-report.mjs --out submission/report.pdf
+if (process.env.AUTHOR) {
+  body = body.replace("(Author name, student ID)", escape(process.env.AUTHOR));
+}
 
 // a captioned table is named after its number, so that report.css can set its column widths
 body = body.replace(/(<p class="caption caption-table"><strong>Table ([A-Z]?\d+)\.<\/strong>.*?<\/p>\s*)<table>/gs,
@@ -58,7 +64,12 @@ ${body}</body>
 writeFileSync(join(here, "report.html"), html);
 console.log("report.html written");
 
+// --out <path>: where the PDF goes, relative to this directory (default report.pdf).
+const outAt = process.argv.indexOf("--out");
+const pdfPath = join(here, outAt > 0 ? process.argv[outAt + 1] : "report.pdf");
+
 if (!process.argv.includes("--no-pdf")) {
+  mkdirSync(dirname(pdfPath), { recursive: true });
   const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
   if (!existsSync(chrome)) {
     console.error(`No browser at ${chrome}. Set CHROME, or open report.html and print it.`);
@@ -68,7 +79,7 @@ if (!process.argv.includes("--no-pdf")) {
   const run = spawnSync(chrome, [
     "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     `--user-data-dir=${profile}`, "--no-pdf-header-footer",
-    `--print-to-pdf=${join(here, "report.pdf")}`,
+    `--print-to-pdf=${pdfPath}`,
     pathToFileURL(join(here, "report.html")).href,
   ], { encoding: "utf8", timeout: 120_000 });
   rmSync(profile, { recursive: true, force: true });
@@ -76,5 +87,5 @@ if (!process.argv.includes("--no-pdf")) {
     console.error(run.stderr || run.error);
     process.exit(1);
   }
-  console.log("report.pdf written");
+  console.log(`${pdfPath} written`);
 }
