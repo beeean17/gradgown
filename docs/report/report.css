@@ -94,7 +94,7 @@ td code, th code { font-size: 0.86em; }
 
 figure { margin: 5pt 0 7pt; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; }
-figure.figure-architecture img { width: 86%; }
+figure.figure-architecture img { width: 88%; }
 
 .references { font-size: 8.2pt; line-height: 1.25; padding-left: 16pt; }
 .references li { text-align: left; margin-bottom: 0.5pt; hyphens: none; overflow-wrap: anywhere; }
@@ -111,14 +111,11 @@ figure.figure-er-gown-compact {
 /* Appendix */
 .page { break-after: page; }
 figure.figure-er-full img { width: 100%; }
-.screens { display: flex; gap: 8pt; align-items: flex-start; }
-.screens figure { margin: 0; }
-.screens figure img { border: 0.5pt solid #bbb; }
-.screens figure:first-child { flex: 0 0 24%; }
-.screens figure:last-child { flex: 1; }
-figure.figure-screen-admin-counts img { width: 100%; border: 0.5pt solid #bbb; }
+figure.figure-screen-student-me img { width: 24%; border: 0.5pt solid #bbb; }
+figure.figure-screen-admin-search img { width: 86%; border: 0.5pt solid #bbb; }
+figure.figure-screen-admin-counts img { width: 96%; border: 0.5pt solid #bbb; }
 .table-a2 { font-size: 7.4pt; break-inside: auto; }
 .table-a2 td:first-child { white-space: nowrap; }
 .table-a2 tr { break-inside: avoid; }
 
-.katex { font-size: 1em; }
+.katex { font-size: 1em; white-space: nowrap; }

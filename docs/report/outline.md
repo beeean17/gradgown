@@ -1,7 +1,7 @@
 # 보고서 개요
 
 - 상태: 초안 (2026-11-19). 언어, 분량 계획, 자세히 쓸 서비스, 쓰는 도구(2026-11-23)는 확정이다. 섹션별 내용과 쪽 배분은 확인받지 않은 제안이었고, 2026-11-23에 "추천하는 대로 끝까지 진행"하라는 말을 듣고 그 제안대로 본문을 썼다(아래 "쓴 보고서"). 그때 정한 것은 잠정이다
-- 보고서: [report.md](./report.md), [report.pdf](./report.pdf) (2026-11-23, 본문 6쪽과 부록 3쪽)
+- 보고서: [report.md](./report.md), [report.pdf](./report.pdf) (2026-11-23 작성, 2026-11-25 문체·보완 개정; 본문 6쪽과 부록 4쪽, 총 10쪽)
 - 그림과 표: [figures.md](./figures.md), [tables.md](./tables.md) (2026-11-20, 영어). 그림은 2026-11-23에 이미지로 뽑아 확인했다: [figures/](./figures/)
 - 관련: [보고서 요구사항](../requirements/report-requirements.md), [과제 요구사항](../requirements/course-requirements.md), [evaluation.md](../decisions/evaluation.md), [scope.md](../decisions/scope.md)
 
@@ -76,8 +76,8 @@ ERROR 1142 (42000) at line 1: UPDATE command denied to user 'gradgown_admin'@'12
 |---|---|
 | 제목 아래의 `(author name, student ID)`를 채운다 | 공개 저장소라 실제 이름과 학번을 넣지 않았다. 넣은 PDF를 저장소에 올릴지는 따로 정한다 |
 | 강의 공지 확인 | 제출 기한, 형식, 부록 허용 여부, 양식. 부록이 안 되면 `report.md`의 `<div class="page"></div>` 아래를 지운다 |
-| AI 사용 표기 확인 | 참고 문헌 아래의 문장("built with an AI coding agent (Claude Code) under the author's direction")과 4.1절의 "AI agents". 과목의 AI 사용 규정에 맞게 고치거나 자세히 쓴다 |
-| grad42와의 관계 밝히기 | 보고서는 grad42의 소스, 성능 기록, 두 웹을 쓴다. 저자가 grad42를 운영하거나 만든 사람인지, 두 웹을 누가 썼는지는 내가 알 수 없어서 적지 않았다. 2절 "Motivation"에 한 구절로 넣으면 된다(본문은 한 줄도 여유가 없으니 다른 곳에서 그만큼 줄인다) |
+| AI 사용 표기 확인 | 참고 문헌 아래의 AI 보조 활용 문구와 4.1절의 블랙박스 점검 서술. 과목의 AI 사용 규정에 맞게 고치거나 자세히 쓴다 |
+| ~~grad42와의 관계 밝히기~~ | **반영함 (2026-11-25).** 저자가 grad42를 혼자 개발·운영 중인 서비스임을 확인받아 Abstract, 1절, 2절, 참고 문헌 아래 주석에 반영했다 |
 | St:talk의 운영 여부 | 보고서는 "2026-11-11 기준으로 배포되지 않았다"고 적는다. 그 뒤에 배포했으면 2절의 문장을 고친다 |
 | 실제 건수 | 측정의 "실제 규모"는 여전히 추정이고, 보고서도 그렇게 적었다 |
 
