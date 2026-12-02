@@ -139,10 +139,8 @@ public final class Measure {
     Files.createDirectories(results);
     List<Scale> scales =
         args.length == 0
-            ? List.of(Scale.ACTUAL, Scale.X100)
-            : Arrays.stream(args)
-                .map(name -> name.equals("x100") ? Scale.X100 : Scale.ACTUAL)
-                .toList();
+            ? List.of(Scale.REAL, Scale.ACTUAL, Scale.X100)
+            : Arrays.stream(args).map(Scale::named).toList();
     for (Scale scale : scales) {
       new Measure().run(scale, firestore, results);
     }
@@ -164,6 +162,7 @@ public final class Measure {
           | 항목 | 값 |
           |---|---|
           """);
+      out.append("| 사용자 | ").append(fmt(data.users.size())).append("명 |\n");
       out.append("| 회차의 예약 | ").append(fmt(scale.reservations())).append("건 |\n");
       out.append("| 행사의 신청 | ").append(fmt(scale.registrations())).append("건 |\n");
       out.append("| 감사 로그 | ").append(fmt(scale.auditLogs())).append("건 |\n");
@@ -177,6 +176,7 @@ public final class Measure {
       optionCounts(data, firestore, db);
       auditLog(data, firestore, db);
       announcements(data, firestore, db);
+      acrossUsers(data, firestore, db);
     }
 
     out.append("## 실행 계획\n\n`EXPLAIN ANALYZE`의 출력이다. 시간은 이 컨테이너에서의 값이다.\n\n").append(plans);
@@ -212,6 +212,7 @@ public final class Measure {
     long docs = 0;
     long bytes = 0;
     long firstPageBytes = 0;
+    long firstPageDocs = 0;
     boolean foundOnFirstPage = false;
     boolean found = false;
     JsonNode cursor = null;
@@ -225,6 +226,7 @@ public final class Measure {
       if (requests == 1) {
         foundOnFirstPage = found;
         firstPageBytes = page.bytes();
+        firstPageDocs = page.documents();
       }
       if (page.documents() <= PAGE) {
         break;
@@ -241,8 +243,10 @@ public final class Measure {
         "2. 회차에서 한 사람 찾기",
         "찾는 사람은 회차의 예약을 최신순으로 늘어놓았을 때 한가운데(" + fmt(position)
             + "번째)에 있다. 원본의 검색 상자는 브라우저가 받은 페이지 안에서만 찾고, 화면에도 \"현재 페이지 검색\"이라고 적혀 있다.",
-        new Line("Firestore", "첫 페이지에서 검색", 1, "51 문서", 51, firstPageBytes,
-            foundOnFirstPage ? "찾음" : "**못 찾음.** 받은 51건 안에 없다. 화면은 \"표시할 항목이 없습니다\"를 보인다"),
+        new Line("Firestore", "첫 페이지에서 검색", 1, fmt(firstPageDocs) + " 문서", firstPageDocs, firstPageBytes,
+            foundOnFirstPage
+                ? "찾음. 회차의 예약이 한 페이지에 다 들어온다"
+                : "**못 찾음.** 받은 " + fmt(firstPageDocs) + "건 안에 없다. 화면은 \"표시할 항목이 없습니다\"를 보인다"),
         new Line("Firestore", "찾을 때까지 \"다음 페이지\"", requests, fmt(docs) + " 문서", docs, bytes,
             found ? "찾음. 몇 번째 페이지에 있는지는 미리 알 수 없다" : "못 찾음"),
         new Line("MySQL", "`WHERE … name LIKE ? OR student_id LIKE ? OR phone LIKE ?`", 1,
@@ -411,6 +415,58 @@ public final class Measure {
             data.scale.announcements(), document.bytes(), "**숨김 " + fmt(hidden) + "건이 브라우저까지 내려온다**"),
         new Line("MySQL", "학생 계정은 뷰 `visible_announcements`만 읽는다", 1, fmt(sql.rowsRead()) + " 행",
             sql.rows(), sql.bytes(), "숨김 0건. " + ms(sql)));
+  }
+
+  // --- 6. A job across all users: archiving the reservations -------------------------------
+
+  /**
+   * Every reservation with its owner's email. Not a repository statement: this project has no
+   * archive feature. It is the SQL a job that needs every reservation and its owner would run.
+   */
+  private static final String ALL_RESERVATIONS =
+      """
+      SELECT r.id, r.user_id, u.email, r.period_id, r.status,
+             r.name, r.student_id, r.department, r.phone, r.size,
+             r.rent_slot_id, r.return_slot_id, r.is_proxy, r.proxy_name, r.proxy_phone,
+             r.created_at, r.updated_at
+      FROM gown_reservations AS r
+      JOIN users AS u ON u.id = r.user_id
+      ORDER BY r.id
+      """;
+
+  private void acrossUsers(Dataset data, Firestore firestore, Connection db) throws SQLException {
+    // The original's archive job (grad42 firebase/functions/reservation-archive.js): list the
+    // user documents, then for each user get the user document and query its gown_reservations,
+    // one after another. A query that returns nothing is still billed one read.
+    Firestore.Listing list = firestore.list("users");
+    long requests = list.requests();
+    long returned = list.documents();
+    long billed = list.documents();
+    long bytes = list.bytes();
+    long found = 0;
+    for (JsonNode user : list.docs()) {
+      String path = user.get("name").asString().replaceFirst(".*/documents/", "");
+      Read userDoc = firestore.get(path);
+      Read items = firestore.queryUnder(path, "gown_reservations");
+      requests += 2;
+      returned += 1 + items.documents();
+      billed += 1 + Math.max(1, items.documents());
+      bytes += userDoc.bytes() + items.bytes();
+      found += items.documents();
+    }
+
+    SqlRun sql = sql(db, "모든 예약과 그 사용자", ALL_RESERVATIONS);
+
+    table(
+        "6. 사용자 전체에 걸친 작업: 예약 보관",
+        "모든 예약을 그 사용자와 함께 모은다. 사용자 " + fmt(data.users.size()) + "명 가운데 예약이 있는 사람은 "
+            + fmt(data.reservations.size()) + "명이다. 원본의 보관 함수는 사용자 문서 목록을 받은 뒤 사용자마다 문서 하나와 그 아래 예약 컬렉션을 차례로 읽는다. "
+            + "Firestore의 과금 읽기는 돌려받은 문서 수에, 결과가 없는 쿼리마다 한 번을 더한 것이다. MySQL 쪽 문장은 저장소 클래스에 없다(이 프로젝트에는 보관 기능이 없다).",
+        new Line("Firestore", "사용자 목록, 사용자마다 문서 읽기와 하위 컬렉션 쿼리", requests,
+            fmt(returned) + " 문서 (과금 " + fmt(billed) + " 읽기)", returned, bytes,
+            "예약 " + fmt(found) + "건을 모음"),
+        new Line("MySQL", "`gown_reservations JOIN users` 한 번", 1, fmt(sql.rowsRead()) + " 행",
+            sql.rows(), sql.bytes(), "예약 " + fmt(sql.rows()) + "건을 모음. " + ms(sql)));
   }
 
   // --- Helpers ----------------------------------------------------------------------------

@@ -12,10 +12,27 @@ import java.util.Random;
  */
 final class Dataset {
 
-  /** How much data. {@code actual} is near the service's real size; {@code x100} is 100 times it. */
-  record Scale(String name, int reservations, int registrations, int auditLogs, int announcements) {
-    static final Scale ACTUAL = new Scale("actual", 1_000, 300, 5_000, 30);
-    static final Scale X100 = new Scale("x100", 100_000, 30_000, 500_000, 300);
+  /**
+   * How much data. {@code real} is the service's operating size as its operator reported it
+   * (2026-12-01): 306 members, 50 gown reservations in the busiest month, 58 St:talk
+   * registrations in a semester, 18 announcements. The audit log size was not known and is a
+   * guess. {@code actual} was the first estimate, more than ten times the real size, and {@code
+   * x100} is 100 times that. Users are at least as many as reservations and registrations.
+   */
+  record Scale(
+      String name, int users, int reservations, int registrations, int auditLogs, int announcements) {
+    static final Scale REAL = new Scale("real", 306, 50, 58, 500, 18);
+    static final Scale ACTUAL = new Scale("actual", 1_000, 1_000, 300, 5_000, 30);
+    static final Scale X100 = new Scale("x100", 100_000, 100_000, 30_000, 500_000, 300);
+
+    static Scale named(String name) {
+      return switch (name) {
+        case "real" -> REAL;
+        case "actual" -> ACTUAL;
+        case "x100" -> X100;
+        default -> throw new IllegalArgumentException("Unknown scale: " + name);
+      };
+    }
   }
 
   record User(long id, String uid, String email) {}
@@ -93,7 +110,7 @@ final class Dataset {
     Random random = new Random(20261119);
     LocalDateTime start = LocalDateTime.parse("2026-11-01T09:00:00");
 
-    int people = Math.max(scale.reservations(), scale.registrations());
+    int people = Math.max(scale.users(), Math.max(scale.reservations(), scale.registrations()));
     for (int i = 1; i <= people; i++) {
       users.add(new User(i, "uid%07d".formatted(i), "synthetic%07d@example.com".formatted(i)));
     }
