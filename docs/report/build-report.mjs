@@ -51,6 +51,13 @@ body = body.replace(/(<p class="caption caption-table"><strong>Table ([A-Z]?\d+)
 body = body.replace(/(<h2>References<\/h2>\s*)<ol>/, '$1<ol class="references">');
 
 const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(body)?.[1].replace(/<[^>]+>/g, "") ?? "Report";
+
+// The appendix is submitted as a file of its own (pages 7 on, cut from the PDF), so with AUTHOR
+// its first page says whose it is and which report it belongs to.
+if (process.env.AUTHOR) {
+  body = body.replace('<div class="page"></div>', (page) =>
+    `${page}\n<p class="appendix-author">Appendix to “${escape(title)}” · ${escape(process.env.AUTHOR)}</p>`);
+}
 const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
