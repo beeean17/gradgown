@@ -49,6 +49,7 @@ pre {
   break-inside: avoid;
 }
 pre code { font-size: inherit; }
+pre + pre { margin-top: -3pt; }  /* the second half of a listing split where a page may break */
 pre:has(code.language-text) { font-size: 6.9pt; }  /* client output: the error lines are long */
 
 /* Abstract: the block quote under the title */
@@ -76,12 +77,17 @@ tr + tr td { border-top: 0.25pt solid #ccc; }
 td code, th code { font-size: 0.86em; }
 
 /* Column widths, where the automatic ones wrap more than they need to */
-/* Table 1: rules moved into the schema. Table 2: privileges. Table 3: the comparison at real size. */
-.table-1 th:nth-child(1) { width: 27%; }
-.table-1 th:nth-child(4) { width: 10%; }
-.table-2 td:first-child { white-space: nowrap; }
-.table-3 th:nth-child(1) { width: 26%; }
-.table-3 th:nth-child(2) { width: 40%; }
+/* Table 1: the eleven tables. Table 2: rules moved into the schema. Table 3: privileges. Table 4: the comparison at real size. */
+.table-1 { font-size: 7.6pt; }
+.table-1 { table-layout: fixed; }
+.table-1 th:nth-child(1) { width: 23%; }
+.table-1 th:nth-child(2) { width: 19%; }
+.table-1 th:nth-child(3) { width: 30%; }
+.table-2 th:nth-child(1) { width: 27%; }
+.table-2 th:nth-child(4) { width: 10%; }
+.table-3 td:first-child { white-space: nowrap; }
+.table-4 th:nth-child(1) { width: 26%; }
+.table-4 th:nth-child(2) { width: 40%; }
 
 .caption {
   font-size: 8.6pt;
@@ -95,23 +101,18 @@ td code, th code { font-size: 0.86em; }
 
 figure { margin: 5pt 0 7pt; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; }
-figure.figure-architecture img { width: 74%; }  /* much wider and it falls to the next page */
+/* The three diagrams are drawn by draw-figures.py at one unit per point of the text width. */
+figure.figure-architecture-drawn img { width: 88%; }
+figure.figure-er-gown-drawn img { width: 96%; }
 
 .references { font-size: 8.2pt; line-height: 1.25; padding-left: 16pt; }
 .references li { text-align: left; margin-bottom: 0.5pt; hyphens: none; overflow-wrap: anywhere; }
 .references + p { font-size: 8.2pt; margin-left: 16pt; }
 figcaption { font-size: 8.6pt; line-height: 1.25; margin-top: 2pt; text-align: left; hyphens: manual; }
 
-/* Figure 2 sits beside the text of its section: at full width it would take most of a page. */
-figure.figure-er-gown-compact {
-  float: right;
-  width: 57%;
-  margin: 2pt 0 4pt 10pt;
-}
-
 /* Appendix */
 .page { break-after: page; }
-figure.figure-er-full img { width: 100%; }
+figure.figure-er-full-drawn img { width: 100%; }
 figure.figure-screen-student-me img { width: 24%; border: 0.5pt solid #bbb; }
 figure.figure-screen-admin-search img { width: 86%; border: 0.5pt solid #bbb; }
 figure.figure-screen-admin-counts img { width: 96%; border: 0.5pt solid #bbb; }

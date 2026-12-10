@@ -4,6 +4,21 @@ Sources of the figures in the report, written in English because the report is. 
 
 The diagrams are drawn from `db/init/01-schema.sql` and `db/init/03-accounts.sql`. If the schema or the grants change, these must change with them.
 
+## The report no longer uses these drawings (2026-12-10)
+
+Since 2026-12-10 the report uses three drawings made by [`draw-figures.py`](./draw-figures.py) instead: `figures/architecture-drawn.svg`, `figures/er-gown-drawn.svg` and `figures/er-full-drawn.svg`. The Mermaid sources below and their images are kept, but nothing refers to them.
+
+```sh
+python3 docs/report/draw-figures.py
+```
+
+- The layout is written in the script, at one unit per point of the report's text width (504 pt), so the font sizes in it are print sizes. Column names are 6.8 pt in Figure 2 and 6 pt in Figure A1.
+- The two ER diagrams read `db/init/01-schema.sql`: columns, types, keys and foreign keys come from the DDL. The script stops if a table, a `CHECK` or a foreign key of the DDL is not placed. The short wording of each `CHECK` (`CHECK_TEXT`) and the text in the architecture figure are written by hand and must be changed with the schema and the grants.
+- A line ends on the row it stands for: a single-column foreign key on its column, a composite key on its own row below the columns. This is what Mermaid could not do.
+- Figure 2 now shows the unique key `(id, period_id)` of `gown_slots` that the composite foreign keys refer to, and Figure A1 shows every column, type, index and `CHECK`, and the view. Table A4 of the report lists the same columns.
+- The report embeds the SVG files. The `*-drawn.png` files are renderings for looking at (headless Chrome, four pixels per unit) and are not used by the build.
+- Looked at on 2026-12-10, as PNG and in the built PDF: no label overlaps another, and the one place where a line crosses another in each margin of Figure A1 is drawn as a break in the crossed line. In the report Figure 1 is printed at 88% of the text width and Figure 2 at 96%, which was what fitted the body into six pages.
+
 ## Rendered and looked at (2026-11-23)
 
 The images in [`figures/`](./figures/) were rendered with Mermaid 11.17.2 in headless Chrome 157 and each PNG was looked at. No label overlaps another label, no line runs through a table, and every crow's-foot marker is visible.
