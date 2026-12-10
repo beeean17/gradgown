@@ -78,7 +78,7 @@ With no per-document billing and no shared document to write to, nothing needs p
 
 #### 3.2.2 Constraints (P3)
 
-Of the rules that function code used to check, the integrity rules that can be decided from a row's values alone moved into the schema; format checks on inputs stay in the server. Table 2 shows representative ones, and Code 1 how the first two are declared.
+Of the rules that function code used to check, those that a key, a foreign key or a `CHECK` can declare moved into the schema; format checks on inputs stay in the server. Table 2 shows representative ones, and Code 1 how the first two are declared.
 
 **Table 2.** Rules moved from code into the schema (representative). The full list is Table A2 in the appendix.
 
@@ -100,7 +100,7 @@ CREATE TABLE gown_reservations ( ...
 
 MySQL has no partial index, so the `UNIQUE` key includes the generated column `reserved_marker`, which is `NULL` for a cancelled reservation. A `UNIQUE` key allows duplicate `NULL`s, so any number of cancelled reservations can remain while no two active ones can exist. A reservation that picks a slot from another round has no `(id, period_id)` row in `gown_slots` to refer to and is rejected.
 
-Rules that depend on the current time or on other rows stayed in the server (Table A3): whether a request falls within the application window, whether the return time precedes the pickup time (a comparison of two other rows), and whether the chosen slot is disabled (a column of the referenced row).
+Rules that depend on the current time or on column values of other rows stayed in the server (Table A3): whether a request falls within the application window, whether the return time precedes the pickup time (a comparison of two other rows), and whether the chosen slot is disabled (a column of the referenced row).
 
 #### 3.2.3 Privileges (P4)
 
@@ -213,7 +213,7 @@ ERROR 1142 (42000) at line 1: UPDATE command denied to user 'gradgown_admin'@'12
 
 **Why the results look like this.** The difference comes from where the filtering happens. For archiving, `grad42`'s function reads each of the 306 users twice (the user document, then a query on its reservations), the empty queries of the 256 users without a reservation included (a collection group query, which the admin list uses, would read them at once), while MySQL reads one table with one join. For finding and counting, `grad42` sends every document of the round to the browser, while MySQL filters on the server. For announcements, read access is per document, so the hidden ones are sent too, and in MySQL the view filters them out.
 
-MySQL does not read less in Table 4. The substring search scans all 50 reservations of the round (55 rows read in all, joins included), and counting scans the 58 applications once per session and then passes them through temporary tables (344 rows). What shrinks is the number of requests and the data returned, and with them the per-document read billing. Measurements at larger sizes, and the indexes added after reading the execution plans, are in Appendix D.
+Outside archiving, MySQL does not read less in Table 4. The substring search scans all 50 reservations of the round (55 rows read in all, joins included), and counting scans the 58 applications once per session and then passes them through temporary tables (344 rows). What shrinks in every task is the data returned, and in archiving also the number of requests, and with them the per-document read billing. Measurements at larger sizes, and the indexes added after reading the execution plans, are in Appendix D.
 
 ## 5. Conclusion
 
