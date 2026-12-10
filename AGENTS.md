@@ -19,7 +19,7 @@ For current progress, see the decision list and the open items in `docs/README.m
 | Servers and API | `docs/decisions/admin-server-split.md`, `docs/contracts/web-api.md` |
 | Runtime environment | `docs/decisions/mysql-docker.md`, `local-only.md`, `tech-stack.md` |
 | Tests and CI | `docs/testing/README.md`, `docs/decisions/ci.md` |
-| The report | `docs/requirements/report-requirements.md`, `docs/decisions/evaluation.md` |
+| The report | `docs/requirements/report-requirements.md`, `docs/report/` (both local only, not in the repository), `docs/decisions/evaluation.md` |
 | Assignment conditions | `docs/requirements/course-requirements.md` |
 | Rules of the original service | `~/dev/projects/grad42`. Source documents are listed under "원본 서비스" in `docs/README.md` |
 

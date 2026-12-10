@@ -12,12 +12,12 @@ build/
 # Working copies of Claude Code agents
 .claude/worktrees/
 
-# The report build: its libraries and the intermediate HTML. The PDF is committed.
-docs/report/node_modules/
-docs/report/report.html
+# The report, its build and the documents written to check it. Kept locally, not published
+# (decided 2026-12-10). The submitted PDFs under docs/report/submission/ carry the author's name
+# and student ID.
+docs/report/
+docs/requirements/report-requirements.md
+docs/validation/
 
 # Screenshots from browser checks. Kept locally, not committed.
 artifacts/
-
-# The submitted PDF carries the author's name and student ID. Not committed: this repository is public.
-docs/report/submission/

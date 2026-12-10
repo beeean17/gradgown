@@ -6,11 +6,11 @@
 
 | 폴더 | 내용 |
 |---|---|
-| [requirements/](./requirements/) | [과제 요구사항](./requirements/course-requirements.md)과 [보고서 요구사항·충족 현황](./requirements/report-requirements.md) |
+| [requirements/](./requirements/) | [과제 요구사항](./requirements/course-requirements.md). 보고서 요구사항·충족 현황(`report-requirements.md`)은 로컬에만 둔다 |
 | [decisions/](./decisions/) | 결정 기록. 결정 하나에 문서 하나 |
 | [contracts/](./contracts/) | 웹과 서버 사이의 계약. [web-api.md](./contracts/web-api.md)는 초안이다 |
-| [report/](./report/) | 보고서. 본문은 [report.md](./report/report.md)이고 빌드한 것이 [report.pdf](./report/report.pdf)다(2026-12-03에 다시 씀, 본문 6쪽과 부록 A~D). 한국어 원본은 [draft-v2.md](./report/draft-v2.md)다. [개요](./report/outline.md)에 무엇을 정하고 썼는지, 어떻게 빌드하는지, 제출 전에 남은 일이 있다. 재료는 [표 여섯](./report/tables.md)과 [그림의 원본](./report/figures.md), 뽑은 이미지(`report/figures/`)다 |
-| [validation/](./validation/) | 최종 제출물을 검증하는 기준. [제출 제한 사항 분석](./validation/submission-constraints.md)은 과제 파일 넷만 읽고 쓴 초안이다(보고서는 보지 않고 썼다) |
+| `report/` | 보고서와 그 빌드. **저장소에 올리지 않고 로컬에만 둔다(2026-12-10 확정).** 본문 `report.md`, 한국어 원본 `draft-v2.md`, 개요 `outline.md`, 표와 그림의 재료, 빌드 스크립트가 있다. 제출한 것은 본문 6쪽과 부록 6쪽의 PDF 둘이다 |
+| `validation/` | 최종 제출물을 검증하는 기준(제출 제한 사항 분석). 로컬에만 둔다 |
 | [testing/](./testing/) | 테스트 계획. [개요](./testing/README.md), [정적 계열](./testing/static.md), [동적 계열](./testing/dynamic.md). 스키마·권한 테스트의 도구만 확정이고 나머지는 제안이다 |
 
 ## 구현 현황 (2026-11-18)
@@ -62,14 +62,15 @@ DB, 서버 둘, 웹 둘을 만들었다. 실행 방법은 저장소 루트의 [R
 | 시드 데이터의 날짜는 고정한다 | 확정 | [mysql-docker.md](./decisions/mysql-docker.md) |
 | 평가는 DB 수준 비교를 중심으로 한다 | 제안 | [evaluation.md](./decisions/evaluation.md) |
 | 조회 구조 넷과 프론트 번들을 측정한다. 실제 규모와 100배 규모에서, Firebase 쪽은 로컬 에뮬레이터로 잰다 | 확정 | [evaluation.md](./decisions/evaluation.md) |
-| 보고서는 영어로, 본문 6쪽과 부록으로 쓰고, 기능 흐름은 학위복 대여를 자세히 쓴다 | 확정 (섹션 구성은 초안) | [report/outline.md](./report/outline.md) |
+| 보고서는 영어로, 본문 6쪽과 부록으로 쓰고, 기능 흐름은 학위복 대여를 자세히 쓴다 | 확정 (섹션 구성은 초안) | `report/outline.md` (로컬) |
+| 보고서와 그 빌드, 보고서 요구사항·검증 문서는 공개 저장소에 올리지 않는다 | 확정 (2026-12-10) | `.gitignore` |
 
 ## 아직 정하지 않은 것
 
 | 항목 | 어디에 영향을 주나 |
 |---|---|
 | 개발용 DB의 데이터를 남길지, 이미지 태그를 패치 버전까지 고정할지 | [mysql-docker.md](./decisions/mysql-docker.md) |
-| 보고서를 쓰면서 맡아서 정한 것(본문의 ER 그림, 조판 방법, 쪽 양식, 부록으로 보낸 표)의 확인, 저자 표기, 보고서를 공개 저장소에 올릴지 | [report/outline.md](./report/outline.md) |
+| 보고서를 쓰면서 맡아서 정한 것(본문의 ER 그림, 조판 방법, 쪽 양식, 부록으로 보낸 표)의 확인 | `report/outline.md` (로컬) |
 | Spring Boot 버전 | [tech-stack.md](./decisions/tech-stack.md) |
 | API의 경로 이름과 응답 모양, 관리자 앱을 가져올 범위 | [contracts/web-api.md](./contracts/web-api.md) |
 | 두 서버의 포트 | [admin-server-split.md](./decisions/admin-server-split.md) |
